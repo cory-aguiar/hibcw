@@ -3,6 +3,28 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+/* Phones go straight to the mobile site. "View full site" on the mobile
+   site sets a saved choice (?view=full) so they can stay on this page;
+   "Take me to the mobile site" clears it again. Tablets stay here. */
+(function () {
+  try {
+    var q = new URLSearchParams(location.search);
+    var view = q.get('view');
+    if (view === 'full') { try { localStorage.setItem('hibcw-view', 'full'); } catch (e) {} return; }
+    if (view === 'mobile') { try { localStorage.removeItem('hibcw-view'); } catch (e) {} }
+    var pref = null;
+    try { pref = localStorage.getItem('hibcw-view'); } catch (e) {}
+    if (pref === 'full') return;
+    var phone = /Android.+Mobile|iPhone|iPod|IEMobile|Opera Mini|Windows Phone/i.test(navigator.userAgent)
+      || (window.matchMedia && window.matchMedia('(max-width: 760px) and (pointer: coarse)').matches);
+    if (!phone) return;
+    q.delete('view');
+    var rest = q.toString();
+    location.replace('index-mobile.html' + (rest ? '?' + rest : '') + location.hash);
+  } catch (e) {}
+})();
+</script>
 <title>Hawaiʻi Island Business Crime Watch (HIBCW) — Report &amp; View Incidents</title>
 <meta name="description" content="Free crime-awareness map for Hawaiʻi Island businesses. Report and view break-ins, theft, vandalism and suspicious activity, and get alerts from your District Captain. A program of KIAA.">
 <link rel="canonical" href="https://hibcw.kiaahilo.org/">
@@ -2585,9 +2607,11 @@ function toggleTheme() {
 <script>
 (function checkMobilePrompt() {
   // Only show on genuinely mobile-sized screens, not tablets in landscape
-  const isMobile = /Android|iPhone|iPod|IEMobile|Opera Mini/i.test(navigator.userAgent)
+  const isMobile = /Android.+Mobile|iPhone|iPod|IEMobile|Opera Mini|Windows Phone/i.test(navigator.userAgent)
     || (window.innerWidth <= 600);
   if (!isMobile) return;
+  // Phones are normally sent to the mobile site automatically. This reminder
+  // only shows for phone users who chose "View full site".
   // Don't show if they've already dismissed or chosen in this session
   if (sessionStorage.getItem('hibcw-mobile-prompt') === 'done') return;
   // Small delay so the page renders first
@@ -2598,6 +2622,7 @@ function toggleTheme() {
 
 function goMobileSite() {
   sessionStorage.setItem('hibcw-mobile-prompt', 'done');
+  try { localStorage.removeItem('hibcw-view'); } catch (e) {}
   window.location.href = 'index-mobile.html';
 }
 
