@@ -7025,7 +7025,7 @@
       <button onclick="mobEditBusiness('${b.id}')" style="flex:1;background:rgba(0,201,167,.1);border:1px solid rgba(0,201,167,.3);border-radius:6px;padding:9px;color:var(--teal);font-family:'IBM Plex Mono',monospace;font-size:.8125rem;cursor:pointer">✏️ Edit</button>
       <button onclick="mobDeleteBusiness('${b.id}')" style="flex:1;background:rgba(232,65,90,.1);border:1px solid rgba(232,65,90,.25);border-radius:6px;padding:9px;color:var(--red);font-family:'IBM Plex Mono',monospace;font-size:.8125rem;cursor:pointer">🗑 Delete</button>
     ` : ''}
-    ${b.status === 'pending' && canEdit_ ? `
+    ${b.status === 'pending' && (canEdit_ || (currentRole === 'captain' && captainDistrict && b.district === captainDistrict)) ? `
       <button onclick="mobApproveReg('${b.id}')" style="flex:1;background:rgba(0,201,167,.12);border:1px solid rgba(0,201,167,.3);border-radius:6px;padding:9px;color:var(--teal);font-family:'IBM Plex Mono',monospace;font-size:.8125rem;cursor:pointer">✅ Approve</button>
       <button onclick="mobRejectReg('${b.id}')" style="flex:1;background:rgba(232,65,90,.1);border:1px solid rgba(232,65,90,.25);border-radius:6px;padding:9px;color:var(--red);font-family:'IBM Plex Mono',monospace;font-size:.8125rem;cursor:pointer">❌ Reject</button>
     ` : ''}
@@ -7375,6 +7375,20 @@
             closeMobBizSheet();
             renderMobRegistry();
             showToast('✅', bizNumber ? 'Business approved! ID: ' + bizNumber : 'Business approved!');
+            // Let the District Captain know (same as the desktop dashboard)
+            if (b.district) {
+                try {
+                    await sb.from('captain_notifications').insert({
+                        district: b.district,
+                        type: 'new_business',
+                        title: 'New Business Registered',
+                        message: `${b.business_name} in ${b.city || ''} has been approved and added to your district registry.`,
+                        business_id: b.id,
+                        created_at: new Date().toISOString(),
+                        read: false
+                    });
+                } catch (e) { console.log('Captain notification:', e.message); }
+            }
             // Send approval email
             if (b.email) {
                 try {
