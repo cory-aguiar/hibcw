@@ -185,3 +185,6 @@ tr:hover td,body.light tr:hover td{background:rgba(var(--tint-rgb),.035)!importa
 .btn-green{background:rgba(var(--teal-rgb),.12)!important;color:var(--teal)!important;border:1px solid rgba(var(--teal-rgb),.35)!important}
 #nav-captains svg{width:18px!important;height:20px!important;margin-right:0!important}
 .nav-btn{white-space:nowrap}
+
+/* Captains: hide admin-only controls, including ones drawn after sign-in */
+body.is-captain .captain-hidden { display: none !important; }

@@ -3889,6 +3889,8 @@
         document.querySelectorAll('.captain-hidden').forEach(el => {
             el.style.display = isCaptain ? 'none' : '';
         });
+        // Also hide captain-hidden items drawn later (lists, cards)
+        document.body.classList.toggle('is-captain', isCaptain);
         document.querySelectorAll('.superadmin-only').forEach(el => {
             el.style.display = isSuperadmin ? '' : 'none';
         });
@@ -4405,7 +4407,7 @@
 
         inc.id}')">View</button>
           ${canAct ? (!archived ? `<button class="btn btn-gold" onclick="archiveOne('${inc.id}')">Archive</button>` : `<button class="btn btn-green" onclick="restoreOne('${inc.id}')">Restore</button>`) : ''}
-          ${canAct ? `<button class="btn btn-red" onclick="deleteOne('${inc.id}')">Delete</button>` : ''}
+          ${canAct && currentRole !== 'captain' ? `<button class="btn btn-red" onclick="deleteOne('${inc.id}')">Delete</button>` : ''}
         </div>
       </td>
     </tr>`
@@ -4443,6 +4445,7 @@
     }
 
     async function deleteOne(id) {
+        if (currentRole === 'captain') { showToast('⚠️', 'Captains can archive but not delete. Contact KIAA if something needs to be removed.', 'err'); return; }
         if (!confirm('Permanently delete this incident and all its media? This cannot be undone.'))
             return;
         const inc = allIncidents.find(i => i.id === id);
@@ -4522,6 +4525,7 @@
     }
 
     async function bulkDelete() {
+        if (currentRole === 'captain') { showToast('⚠️', 'Captains can archive but not delete. Contact KIAA if something needs to be removed.', 'err'); return; }
         if (!selectedIds.size)
             return;
         if (!confirm(`Permanently delete ${selectedIds.size} incident(s)? This cannot be undone.`))
@@ -7115,7 +7119,7 @@
         ${a.status === 'rejected' ? `
           <button class="btn btn-teal ${currentRole==='captain'&&a.district!==captainDistrict?'captain-hidden':''}" onclick="approveApp('${a.id}','${esc(a.email)}','${esc(a.full_name)}')">Re-approve</button>
         ` : ''}
-        <button class="btn btn-ghost captain-hidden" onclick="deleteApp('${a.id}')">Delete</button>
+        ${currentRole !== 'captain' ? `<button class="btn btn-ghost" onclick="deleteApp('${a.id}')">Delete</button>` : ''}
       </div>
     </div>`
 
@@ -8597,6 +8601,7 @@
     }
 
     async function deleteApp(id) {
+        if (currentRole === 'captain') { showToast('⚠️', 'Captains can archive but not delete. Contact KIAA if something needs to be removed.', 'err'); return; }
         if (!confirm('Permanently delete this application?'))
             return;
         const app = allApplications.find(a => a.id === id);
@@ -8908,7 +8913,7 @@
           <div style="display:flex;gap:6px">
             <button data-alert-id="${a.id}" onclick="startAlertEditById(this)" style="background:none;border:1px solid rgba(0,201,167,.3);border-radius:3px;padding:2px 8px;color:var(--teal);font-size:.8125rem;cursor:pointer;font-family:'IBM Plex Mono',monospace">✏️ Edit</button>
             <button onclick="archiveDistrictAlert('${a.id}')" style="background:none;border:1px solid rgba(245,166,35,.3);border-radius:3px;padding:2px 8px;color:var(--gold);font-size:.8125rem;cursor:pointer;font-family:'IBM Plex Mono',monospace" title="Archive this alert — removes from public feed but keeps as record">📦 Archive</button>
-            <button onclick="deleteDistrictAlert('${a.id}')" style="background:none;border:1px solid rgba(232,65,90,.3);border-radius:3px;padding:2px 8px;color:var(--red);font-size:.8125rem;cursor:pointer;font-family:'IBM Plex Mono',monospace">✕ Delete</button>
+            ${currentRole !== 'captain' ? `<button onclick="deleteDistrictAlert('${a.id}')" style="background:none;border:1px solid rgba(232,65,90,.3);border-radius:3px;padding:2px 8px;color:var(--red);font-size:.8125rem;cursor:pointer;font-family:'IBM Plex Mono',monospace">✕ Delete</button>` : ''}
           </div>
         </div>
       </div>`;}
@@ -8919,6 +8924,7 @@
     }
 
     async function deleteDistrictAlert(id) {
+        if (currentRole === 'captain') { showToast('⚠️', 'Captains can archive but not delete. Contact KIAA if something needs to be removed.', 'err'); return; }
         if (!confirm('Cancel and remove this alert? It will no longer appear on the public site.'))
             return;
         // Also remove media from storage if exists

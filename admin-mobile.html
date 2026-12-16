@@ -2459,6 +2459,8 @@
         const isCaptain = currentRole === 'captain';
         document.querySelectorAll('.admin-only').forEach(el => el.style.display = isAdmin ? '' : 'none');
         document.querySelectorAll('.captain-hidden').forEach(el => el.style.display = isCaptain ? 'none' : '');
+        // Also hide captain-hidden items drawn later (lists, cards)
+        document.body.classList.toggle('is-captain', isCaptain);
         const banner = document.getElementById('captainWelcomeBanner');
         if (banner)
             banner.style.display = isCaptain ? 'block' : 'none';
@@ -2889,6 +2891,7 @@
             showToast('⚠️', error.message, 'err');
     }
     async function deleteOne(id) {
+        if (currentRole === 'captain') { showToast('⚠️', 'Captains can archive but not delete. Contact KIAA if something needs to be removed.', 'err'); return; }
         if (!confirm('Permanently delete this incident? This cannot be undone.'))
             return;
         const inc = allIncidents.find(i => i.id === id);
@@ -3209,7 +3212,7 @@
           ${a.status === 'approved' ? `<button class="btn btn-ghost" onclick="rejectApp('${a.id}')">Revoke</button>` : ''}
           ${a.status === 'rejected' ? `<button class="btn btn-teal" onclick="approveApp('${a.id}','${esc(a.email)}','${esc(a.full_name)}')">Re-approve</button>` : ''}
         ` : ''}
-        <button class="btn btn-ghost captain-hidden" onclick="deleteApp('${a.id}')">Delete</button>
+        ${currentRole !== 'captain' ? `<button class="btn btn-ghost" onclick="deleteApp('${a.id}')">Delete</button>` : ''}
       </div>
     </div>`
 
@@ -3385,6 +3388,7 @@
         showToast('🗑', 'Application rejected.');
     }
     async function deleteApp(id) {
+        if (currentRole === 'captain') { showToast('⚠️', 'Captains can archive but not delete. Contact KIAA if something needs to be removed.', 'err'); return; }
         if (!confirm('Permanently delete this application?'))
             return;
         const app = allApplications.find(a => a.id === id);
@@ -4322,7 +4326,7 @@
 
                 a.id}" onclick="startAlertEditById(this)" style="background:none;border:1px solid rgba(0,201,167,.3);border-radius:3px;padding:2px 7px;color:var(--teal);font-size:.8125rem;cursor:pointer">✏️</button>
             <button onclick="archiveDistrictAlert('${a.id}')" style="background:none;border:1px solid rgba(245,166,35,.3);border-radius:3px;padding:2px 7px;color:var(--gold);font-size:.8125rem;cursor:pointer" title="Archive">📦</button>
-            <button onclick="deleteDistrictAlert('${a.id}')" style="background:none;border:1px solid rgba(232,65,90,.3);border-radius:3px;padding:2px 7px;color:var(--red);font-size:.8125rem;cursor:pointer">✕</button>
+            ${currentRole !== 'captain' ? `<button onclick="deleteDistrictAlert('${a.id}')" style="background:none;border:1px solid rgba(232,65,90,.3);border-radius:3px;padding:2px 7px;color:var(--red);font-size:.8125rem;cursor:pointer" aria-label="Delete alert">✕</button>` : ''}
           </div>
         </div>
       </div>`
@@ -4463,7 +4467,7 @@
 
 
                 a.id}')" style="flex:1;background:none;border:1px solid rgba(245,166,35,.3);border-radius:5px;padding:6px 8px;color:var(--gold);font-size:.8125rem;cursor:pointer;font-family:'IBM Plex Mono',monospace">📦 Archive</button>
-          <button onclick="deleteMobActiveAlert('${a.id}','${esc(a.media_url || '')}')" style="flex:1;background:none;border:1px solid rgba(232,65,90,.25);border-radius:5px;padding:6px 8px;color:var(--red);font-size:.8125rem;cursor:pointer;font-family:'IBM Plex Mono',monospace">✕ Delete</button>
+          ${currentRole !== 'captain' ? `<button onclick="deleteMobActiveAlert('${a.id}','${esc(a.media_url || '')}')" style="flex:1;background:none;border:1px solid rgba(232,65,90,.25);border-radius:5px;padding:6px 8px;color:var(--red);font-size:.8125rem;cursor:pointer;font-family:'IBM Plex Mono',monospace">✕ Delete</button>` : ''}
         </div>` : ''}
       </div>`
 
@@ -4490,6 +4494,7 @@
             showToast('⚠️', error.message, 'err');
     }
     async function deleteMobActiveAlert(id, mediaUrl) {
+        if (currentRole === 'captain') { showToast('⚠️', 'Captains can archive but not delete. Contact KIAA if something needs to be removed.', 'err'); return; }
         if (!confirm('Delete this alert permanently? It cannot be recovered.'))
             return;
         if (mediaUrl) {
@@ -4593,7 +4598,7 @@
 
 
                 a.id}')" style="flex:1;background:none;border:1px solid rgba(0,201,167,.3);border-radius:5px;padding:6px 8px;color:var(--teal);font-size:.8125rem;cursor:pointer;font-family:'IBM Plex Mono',monospace">↩ Restore</button>
-          <button onclick="deleteMobArchivedAlert('${a.id}','${esc(a.media_url || '')}')" style="flex:1;background:none;border:1px solid rgba(232,65,90,.25);border-radius:5px;padding:6px 8px;color:var(--red);font-size:.8125rem;cursor:pointer;font-family:'IBM Plex Mono',monospace">✕ Delete</button>
+          ${currentRole !== 'captain' ? `<button onclick="deleteMobArchivedAlert('${a.id}','${esc(a.media_url || '')}')" style="flex:1;background:none;border:1px solid rgba(232,65,90,.25);border-radius:5px;padding:6px 8px;color:var(--red);font-size:.8125rem;cursor:pointer;font-family:'IBM Plex Mono',monospace">✕ Delete</button>` : ''}
         </div>
       </div>`
 
@@ -4621,6 +4626,7 @@
             showToast('⚠️', error.message, 'err');
     }
     async function deleteMobArchivedAlert(id, mediaUrl) {
+        if (currentRole === 'captain') { showToast('⚠️', 'Captains can archive but not delete. Contact KIAA if something needs to be removed.', 'err'); return; }
         if (!confirm('Delete this alert permanently? It cannot be recovered.'))
             return;
         if (mediaUrl) {
@@ -4713,7 +4719,7 @@
 
 
                 a.id}')" style="background:none;border:1px solid rgba(0,201,167,.3);border-radius:3px;padding:2px 7px;color:var(--teal);font-size:.8125rem;cursor:pointer">↩ Restore</button>
-          <button onclick="deleteAdminAlert('${a.id}','${esc(a.media_url || '')}')" style="background:none;border:1px solid rgba(232,65,90,.25);border-radius:3px;padding:2px 7px;color:var(--red);font-size:.8125rem;cursor:pointer">✕ Delete</button>
+          ${currentRole !== 'captain' ? `<button onclick="deleteAdminAlert('${a.id}','${esc(a.media_url || '')}')" style="background:none;border:1px solid rgba(232,65,90,.25);border-radius:3px;padding:2px 7px;color:var(--red);font-size:.8125rem;cursor:pointer">✕ Delete</button>` : ''}
         </div>
       </div>`
 
@@ -4729,6 +4735,7 @@
     }
 
     async function deleteDistrictAlert(id) {
+        if (currentRole === 'captain') { showToast('⚠️', 'Captains can archive but not delete. Contact KIAA if something needs to be removed.', 'err'); return; }
         if (!confirm('Delete this alert permanently? It cannot be recovered.'))
             return;
         const {data: a} = await sb.from('district_alerts').select('media_url').eq('id', id).single();
@@ -5114,7 +5121,7 @@
 
 
                 a.id}')" style="background:none;border:1px solid rgba(245,166,35,.25);border-radius:3px;padding:1px 6px;color:var(--gold);font-size:.8125rem;cursor:pointer" title="Archive">📦</button>
-            <button onclick="deleteAdminAlert('${a.id}','${esc(a.media_url || '')}')" style="background:none;border:1px solid rgba(232,65,90,.25);border-radius:3px;padding:1px 6px;color:var(--red);font-size:.8125rem;cursor:pointer">✕</button>
+            ${currentRole !== 'captain' ? `<button onclick="deleteAdminAlert('${a.id}','${esc(a.media_url || '')}')" style="background:none;border:1px solid rgba(232,65,90,.25);border-radius:3px;padding:1px 6px;color:var(--red);font-size:.8125rem;cursor:pointer" aria-label="Delete alert">✕</button>` : ''}
           </div>
         </div>
       </div>`
@@ -5134,6 +5141,7 @@
     }
 
     async function deleteAdminAlert(id, mediaUrl) {
+        if (currentRole === 'captain') { showToast('⚠️', 'Captains can archive but not delete. Contact KIAA if something needs to be removed.', 'err'); return; }
         if (!confirm('Delete this alert permanently? It cannot be recovered.'))
             return;
         if (mediaUrl) {

@@ -172,3 +172,6 @@ body.light .card,body.light .stat-tile,body.light .mem-card,body.light .app-card
 .hd-title{white-space:nowrap}
 .hd-sub{display:none!important}
 .hd-left{gap:10px!important;min-width:0}
+
+/* Captains: hide admin-only controls, including ones drawn after sign-in */
+body.is-captain .captain-hidden { display: none !important; }
