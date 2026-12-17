@@ -96,7 +96,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
         <button class="btn" id="openAlert">Send a zone alert</button>
         <button class="btn ghost" id="dlMonth">Download this month's reports (CSV)</button>
       </div>
-      <p class="lock">🔒 Approving members and businesses, archiving reports and district-wide alerts stay with your District Captain.</p>
+      <p class="lock">🔒 Approving members and businesses, archiving reports and district-wide alerts stay with the District Captain.</p>
     </div>
 
     <div class="panel" id="alertPanel" style="display:none">
@@ -169,7 +169,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
     if (!role) { await sb.auth.signOut(); return fail('Your account has no HIBCW role. Contact KIAA.'); }
     if (role.role !== 'zone_lead') { location.replace('admin.html'); return; }
     me = role;
-    const { data: z } = await sb.from('hibcw_zones').select('id,name,district,color,ring').eq('id', role.zone).maybeSingle();
+    const { data: z } = await sb.from('hibcw_zones').select('id,name,district,districts,color,ring').eq('id', role.zone).maybeSingle();
     if (!z) return fail('Your zone could not be found. Contact KIAA.');
     zone = z;
     if (!/^#[0-9a-f]{6}$/i.test(zone.color || '')) zone.color = '#0B7A68';
@@ -177,10 +177,12 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
     $('loginPanel').style.display = 'none'; $('dash').style.display = 'block'; $('signOut').style.display = '';
     $('who').textContent = me.full_name || session.user.email;
     $('zName').textContent = z.name;
-    const { data: caps } = await sb.from('public_captains').select('full_name,email').eq('district', z.district);
-    const cap = (caps || [])[0];
-    $('zDist').textContent = `Inside ${DISTRICTS[z.district] || z.district}` + (cap ? ` · District Captain: ${cap.full_name}${cap.email ? ' (' + cap.email + ')' : ''}` : '');
-    $('alertWho').textContent = `Goes to member businesses in ${z.name} (${DISTRICTS[z.district] || z.district}).`;
+    const zd = (z.districts && z.districts.length ? z.districts : [z.district]);
+    const dLabels = zd.map(d => DISTRICTS[d] || d).join(' & ');
+    const { data: caps } = await sb.from('public_captains').select('district,full_name,email').in('district', zd);
+    const capTxt = (caps || []).map(c => `${c.full_name}${c.email ? ' (' + c.email + ')' : ''}`).join(', ');
+    $('zDist').textContent = `Inside ${dLabels}` + (capTxt ? ` · District Captain${(caps || []).length > 1 ? 's' : ''}: ${capTxt}` : '');
+    $('alertWho').textContent = `Goes to member businesses in ${z.name} (${dLabels}).`;
     drawMap();
     await Promise.all([loadReports(), loadAlerts(), loadMembers()]);
   }

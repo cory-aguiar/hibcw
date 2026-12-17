@@ -4063,7 +4063,8 @@
     ════════════════════════════════════════════════════ */
     let zonesAdm = [], zoneLeadsAdm = [], zonesLoaded = false;
     function zoneAdm(id) { return id ? zonesAdm.find(z => z.id === id) : null; }
-    function zonesInDistrict(d) { return zonesAdm.filter(z => z.district === d && z.active !== false); }
+    function zoneDistricts(z) { return z.districts && z.districts.length ? z.districts : [z.district]; }
+    function zonesInDistrict(d) { return zonesAdm.filter(z => zoneDistricts(z).includes(d) && z.active !== false); }
     function zoneTagAdm(id) {
         const z = zoneAdm(id); if (!z) return '';
         return `<span style="display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:${z.color};border:1px dashed ${z.color}99;background:${z.color}1a;border-radius:3px;padding:0 6px;margin-top:3px;white-space:nowrap">◇ ${esc(z.name)}</span>`;
@@ -4119,7 +4120,7 @@
             role.insertAdjacentHTML('beforeend', '<option value="zone_lead">Zone Lead</option>');
             const w = document.createElement('div');
             w.id = 'inviteZoneWrap'; w.style.cssText = 'min-width:220px;display:none';
-            w.innerHTML = `<div class="fg-label" style="margin-bottom:5px">Zone</div><select class="tb-select" id="inviteZone" style="width:100%;padding:8px 10px"><option value="">— Select zone…</option>${zonesAdm.map(z => `<option value="${z.id}">${esc(z.name)} (${esc(districtLabel(z.district))})</option>`).join('')}</select>`;
+            w.innerHTML = `<div class="fg-label" style="margin-bottom:5px">Zone</div><select class="tb-select" id="inviteZone" style="width:100%;padding:8px 10px"><option value="">— Select zone…</option>${zonesAdm.map(z => `<option value="${z.id}">${esc(z.name)} (${esc(zoneDistricts(z).map(districtLabel).join(' & '))})</option>`).join('')}</select>`;
             document.getElementById('inviteDistrictWrap')?.after(w);
             role.addEventListener('change', () => { w.style.display = role.value === 'zone_lead' ? '' : 'none'; });
         }
@@ -4129,7 +4130,7 @@
             er.insertAdjacentHTML('beforeend', '<option value="zone_lead">📍 Zone Lead</option>');
             const g = document.createElement('div');
             g.className = 'mf-group'; g.id = 'editAdminZoneGroup'; g.style.display = 'none';
-            g.innerHTML = `<div class="mf-label">Zone</div><select class="tb-select" id="editAdminZone" style="width:100%;padding:8px 10px"><option value="">— Select zone…</option>${zonesAdm.map(z => `<option value="${z.id}">${esc(z.name)} (${esc(districtLabel(z.district))})</option>`).join('')}</select>`;
+            g.innerHTML = `<div class="mf-label">Zone</div><select class="tb-select" id="editAdminZone" style="width:100%;padding:8px 10px"><option value="">— Select zone…</option>${zonesAdm.map(z => `<option value="${z.id}">${esc(z.name)} (${esc(zoneDistricts(z).map(districtLabel).join(' & '))})</option>`).join('')}</select>`;
             document.getElementById('editAdminDistrictGroup')?.after(g);
         }
     }
@@ -4154,7 +4155,7 @@
         if (!sb) return;
         try {
             const [zr, lr] = await Promise.all([
-                sb.from('hibcw_zones').select('id,name,district,color,active').order('name'),
+                sb.from('hibcw_zones').select('id,name,district,districts,color,active').order('name'),
                 sb.from('admin_roles').select('email,full_name,zone').eq('role', 'zone_lead'),
             ]);
             zonesAdm = (zr.data || []).filter(z => /^#[0-9a-f]{6}$/i.test(z.color));

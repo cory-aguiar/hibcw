@@ -9,8 +9,12 @@ Each zone can have a **Zone Lead** who helps the District Captain.
 |---|---|---|
 | Downtown Hilo | District 2 — North Hilo | teal |
 | Kanoelehua Industrial Area | District 3 — South Hilo | red |
-| Waiākea Houselots | District 3 — South Hilo | blue |
+| Waiākea Houselots | Districts 2 and 3 (crosses the line) | blue |
 | Keaʻau Shipman | District 5 — Upper Puna | gold |
+
+A zone can cross a district line. Waiākea Houselots sits in Districts 2 and 3: businesses on
+either side belong to it, its zone alerts reach both sides, and both District Captains get a copy.
+Each business is still approved by its own district's Captain.
 
 Reports get their zone automatically from the map pin. Members and businesses get it from
 their address when they join (they can also pick it). Admins and Captains can change it.

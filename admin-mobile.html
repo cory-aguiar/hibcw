@@ -2521,7 +2521,7 @@
     }
     function fillZoneSelect(sel, district, allLabel) {
         if (!sel) return;
-        const zs = zonesAdm.filter(z => z.district === district && z.active !== false);
+        const zs = zonesAdm.filter(z => (z.districts && z.districts.length ? z.districts : [z.district]).includes(district) && z.active !== false);
         sel.innerHTML = '';
         const all = document.createElement('option'); all.value = ''; all.textContent = allLabel; sel.appendChild(all);
         zs.forEach(z => { const o = document.createElement('option'); o.value = z.id; o.textContent = `${z.name} only`; sel.appendChild(o); });
@@ -2530,7 +2530,7 @@
     }
     async function loadZonesAdm() {
         try {
-            const {data} = await sb.from('hibcw_zones').select('id,name,district,color,active').order('name');
+            const {data} = await sb.from('hibcw_zones').select('id,name,district,districts,color,active').order('name');
             zonesAdm = (data || []).filter(z => /^#[0-9a-f]{6}$/i.test(z.color));
         } catch (e) { zonesAdm = []; }
         const msg = document.getElementById('captainAlertMsg');

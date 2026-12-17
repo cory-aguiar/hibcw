@@ -175,11 +175,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // Using the JS client avoids PostgREST query string encoding pitfalls
   const sbAdmin = createClient(supabaseUrl, serviceRoleKey);
 
-  // A zone alert: the zone must exist and sit in this district
+  // A zone alert: the zone must exist and cover this district.
+  // A zone can cross a district line (Waiākea Houselots is in Districts 2 and 3).
   let zoneName: string | null = null;
+  let zoneDistricts: string[] = [];
   if (zone) {
-    const { data: z } = await sbAdmin.from("hibcw_zones").select("name, district").eq("id", zone).maybeSingle();
-    if (!z || z.district !== district) {
+    const { data: z } = await sbAdmin.from("hibcw_zones").select("name, district, districts").eq("id", zone).maybeSingle();
+    zoneDistricts = z ? (Array.isArray(z.districts) && z.districts.length ? z.districts : [z.district]) : [];
+    if (!z || !zoneDistricts.includes(district)) {
       return new Response(JSON.stringify({ error: "That zone isn't in this district." }), {
         status: 400, headers: { ...CORS, "Content-Type": "application/json" },
       });
@@ -191,9 +194,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     .from("member_applications")
     .select("email, full_name")
     .eq("status", "approved")
-    .eq("district", district)
     .not("email", "is", null);
-  if (zone) membersQuery = membersQuery.eq("zone", zone);   // zone alert: only members in the zone
+  // zone alert: everyone in the zone, on both sides of a district line; district alert: the district
+  membersQuery = zone ? membersQuery.eq("zone", zone) : membersQuery.eq("district", district);
   const { data: membersData, error: membersError } = await membersQuery;
 
   if (membersError) {
@@ -220,13 +223,17 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const admins: { email: string; full_name: string | null }[] = adminsData ?? [];
 
-  // Zone alerts also go to the District Captain(s) and the zone's Lead(s)
+  // Zone alerts also go to the Captain of every district the zone covers, and the zone's Lead(s)
   if (zone) {
     const { data: leaders } = await sbAdmin
       .from("admin_roles")
       .select("email, full_name, role, district, zone")
-      .or(`and(role.eq.captain,district.eq.${district}),and(role.eq.zone_lead,zone.eq.${zone})`);
-    for (const l of leaders ?? []) if (l.email) admins.push({ email: l.email, full_name: l.full_name });
+      .in("role", ["captain", "zone_lead"]);
+    for (const l of leaders ?? []) {
+      const isCaptain = l.role === "captain" && zoneDistricts.includes(l.district);
+      const isLead = l.role === "zone_lead" && l.zone === zone;
+      if (l.email && (isCaptain || isLead)) admins.push({ email: l.email, full_name: l.full_name });
+    }
   }
 
   // ── Deduplicate recipients (admins who are also district members) ─────────
@@ -256,7 +263,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   // ── Build email content ───────────────────────────────────────────────────
   const districtLabel = zoneName
-    ? `${zoneName} · ${DISTRICT_LABELS[district] ?? district}`
+    ? `${zoneName} · ${zoneDistricts.map((d) => DISTRICT_LABELS[d] ?? d).join(" & ")}`
     : (DISTRICT_LABELS[district] ?? district);
   const meta          = ALERT_META[alert_type] ?? ALERT_META["incident"];
   const sentDate      = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });

@@ -1911,7 +1911,7 @@ async function loadZones() {
   if (!sb) return;
   try {
     const [zr, lr] = await Promise.all([
-      sb.from('hibcw_zones').select('id,name,district,color,ring').eq('active', true),
+      sb.from('hibcw_zones').select('id,name,district,districts,color,ring').eq('active', true),
       sb.from('public_zone_leads').select('zone,full_name,email'),
     ]);
     zonesData = (zr.data || []).map(cleanRow).filter(z => Array.isArray(z.ring) && z.ring.length >= 3 && /^#[0-9a-f]{6}$/i.test(z.color));

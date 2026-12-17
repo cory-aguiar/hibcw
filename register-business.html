@@ -404,7 +404,7 @@ let FORM_LL = null;   // [lat, lng] from the address lookup, when found
     try {
         const client = (typeof sb !== 'undefined' && sb) ? sb : null;
         if (!client) return;
-        const { data } = await client.from('hibcw_zones').select('id,name,district,ring').eq('active', true);
+        const { data } = await client.from('hibcw_zones').select('id,name,district,districts,ring').eq('active', true);
         FORM_ZONES = (data || []).filter(z => Array.isArray(z.ring) && z.ring.length >= 3);
     } catch (e) { FORM_ZONES = []; }
 })();
@@ -419,7 +419,7 @@ function formPointInZone(lat, lng, ring) {
 function updateZoneChoices(district) {
     const wrap = document.getElementById('zoneWrap'), sel = document.getElementById('zoneSel');
     if (!wrap || !sel) return;
-    const zones = FORM_ZONES.filter(z => z.district === district);
+    const zones = FORM_ZONES.filter(z => (z.districts && z.districts.length ? z.districts : [z.district]).includes(district));
     const keep = sel.value;
     sel.innerHTML = '';
     const none = document.createElement('option'); none.value = ''; none.textContent = 'Not in a listed area'; sel.appendChild(none);

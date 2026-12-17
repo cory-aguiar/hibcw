@@ -24,6 +24,10 @@ create table if not exists public.hibcw_zones (
   active     boolean not null default true,
   created_at timestamptz not null default now()
 );
+-- A zone can cross a district line (Waiākea Houselots sits in Districts 2 and 3).
+-- district  = its home district (where its Zone Lead is listed)
+-- districts = every district it covers (always includes the home district)
+alter table public.hibcw_zones add column if not exists districts text[];
 alter table public.hibcw_zones enable row level security;
 drop policy if exists hibcw_public_read on public.hibcw_zones;
 create policy hibcw_public_read on public.hibcw_zones
@@ -73,7 +77,8 @@ returns text
 language sql stable security definer set search_path = public
 as $$
   select id from public.hibcw_zones
-   where id = p_zone and active and (p_district is null or district = p_district);
+   where id = p_zone and active
+     and (p_district is null or p_district = any(coalesce(districts, array[district])));
 $$;
 grant execute on function public.hibcw_valid_zone(text, text) to anon, authenticated;
 
@@ -309,17 +314,23 @@ revoke all on public.public_zone_leads from public;
 grant select on public.public_zone_leads to anon, authenticated;
 
 -- ── The four zones drawn December 2026 ──────────────────────────────
-insert into public.hibcw_zones (id, name, district, color, ring) values
-('downtown-hilo', 'Downtown Hilo', 'north-hilo', '#0B7A68',
+insert into public.hibcw_zones (id, name, district, districts, color, ring) values
+('downtown-hilo', 'Downtown Hilo', 'north-hilo', array['north-hilo'], '#0B7A68',
  '[[-155.083767,19.723256],[-155.085613,19.724791],[-155.086772,19.72673],[-155.087373,19.727618],[-155.089734,19.726124],[-155.091322,19.725639],[-155.092524,19.724468],[-155.091923,19.723539],[-155.091408,19.723781],[-155.088188,19.719177],[-155.086257,19.720752],[-155.084883,19.721762]]'),
-('kanoelehua-industrial', 'Kanoelehua Industrial Area', 'south-hilo', '#C42F3A',
+('kanoelehua-industrial', 'Kanoelehua Industrial Area', 'south-hilo', array['south-hilo'], '#C42F3A',
  '[[-155.070133,19.705284],[-155.07014,19.707104],[-155.064559,19.707225],[-155.064216,19.707265],[-155.064216,19.709487],[-155.064259,19.710052],[-155.062156,19.710133],[-155.062284,19.710739],[-155.060911,19.71086],[-155.060435,19.710703],[-155.060328,19.710541],[-155.059781,19.710663],[-155.059502,19.710673],[-155.058643,19.710491],[-155.057484,19.710249],[-155.056937,19.710244],[-155.056572,19.71039],[-155.055059,19.711491],[-155.054383,19.711133],[-155.053911,19.710486],[-155.053589,19.709517],[-155.053418,19.709234],[-155.050992,19.707469],[-155.048288,19.699108],[-155.057516,19.696401],[-155.061337,19.695391],[-155.066743,19.695122],[-155.067452,19.695059],[-155.06757,19.695968],[-155.066239,19.696089],[-155.066303,19.696826],[-155.067677,19.698967],[-155.068654,19.700552],[-155.071185,19.704577]]'),
-('waiakea-houselots', 'Waiākea Houselots', 'south-hilo', '#1F4FAE',
+('waiakea-houselots', 'Waiākea Houselots', 'north-hilo', array['north-hilo', 'south-hilo'], '#1F4FAE',
  '[[-155.083605,19.723166],[-155.084828,19.721712],[-155.086203,19.720679],[-155.083263,19.716125],[-155.080513,19.711838],[-155.0768,19.706183],[-155.075191,19.707112],[-155.070083,19.707153],[-155.064297,19.707243],[-155.064254,19.711243],[-155.064297,19.715364],[-155.064211,19.722514],[-155.069275,19.722595],[-155.074195,19.722004],[-155.078702,19.722125]]'),
-('keaau-shipman', 'Keaʻau Shipman', 'upper-puna', '#C98A1B',
+('keaau-shipman', 'Keaʻau Shipman', 'upper-puna', array['upper-puna'], '#C98A1B',
  '[[-155.046606,19.642092],[-155.049932,19.640051],[-155.049396,19.639263],[-155.054482,19.636233],[-155.053452,19.634899],[-155.056264,19.633747],[-155.057315,19.632879],[-155.056457,19.63199],[-155.05562,19.631606],[-155.054826,19.631464],[-155.054096,19.631484],[-155.052851,19.632091],[-155.051757,19.632636],[-155.051306,19.633182],[-155.050748,19.633828],[-155.048215,19.635],[-155.047786,19.635162],[-155.045983,19.635384],[-155.044567,19.635627],[-155.04227,19.635748]]')
 on conflict (id) do update
-  set name = excluded.name, district = excluded.district, color = excluded.color, ring = excluded.ring;
+  set name = excluded.name, district = excluded.district, districts = excluded.districts,
+      color = excluded.color, ring = excluded.ring;
+
+-- Every zone covers at least its home district
+update public.hibcw_zones
+   set districts = array_append(coalesce(districts, '{}'), district)
+ where districts is null or not (district = any(districts));
 
 -- Tag existing reports with their zone
 update public.incidents set zone = public.hibcw_zone_for_point(lat, lng)
