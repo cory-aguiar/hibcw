@@ -4257,7 +4257,7 @@
         const chips = [];
         if (f.q)
             chips.push({
-                label: `Search: "${f.q}"`,
+                label: `Search: "${esc(f.q)}"`,
                 clear: () => {
                     document.querySelector(`#fpanel-${view} .tb-search`).value = '';
                     applyFilters(view);
@@ -4265,7 +4265,7 @@
             });
         if (f.type)
             chips.push({
-                label: `Type: ${f.type}`,
+                label: `Type: ${esc(f.type)}`,
                 clear: () => {
                     document.getElementById(`type-${view}`).value = '';
                     applyFilters(view);
@@ -4394,9 +4394,9 @@
         return `
     <tr id="row-${inc.id}" style="${archived ? 'opacity:.65' : ''}">
       ${showCb ? `<td><input type="checkbox" class="row-cb" data-id="${inc.id}" onchange="toggleRow('${inc.id}',this.checked)" ${selectedIds.has(inc.id) ? 'checked' : ''}></td>` : ''}
-      <td class="td-type"><span class="badge ${bc}">${inc.type}</span>${inc.is_recurring ? '<br><span class="recurring-flag" style="margin-top:3px">🔁 Recurring</span>' : ''} ${inc.is_verified_member ? '<br><span class="verified-badge" style="margin-top:3px">✅ Member</span>' : ''}<br><span style="font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:var(--slate);letter-spacing:.03em">${incidentNumber(inc)}</span></td>
+      <td class="td-type"><span class="badge ${bc}">${esc(inc.type)}</span>${inc.is_recurring ? '<br><span class="recurring-flag" style="margin-top:3px">🔁 Recurring</span>' : ''} ${inc.is_verified_member ? '<br><span class="verified-badge" style="margin-top:3px">✅ Member</span>' : ''}<br><span style="font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:var(--slate);letter-spacing:.03em">${incidentNumber(inc)}</span></td>
       <td class="td-time">${fmt(inc.occurred_at)}<br>${ageTag(inc.occurred_at)}</td>
-      <td class="td-addr" title="${esc(inc.address)}">${esc(inc.address)}${inc.district ? `<br><span style="font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:${DISTRICT_GEO.find(d => d.id === inc.district)?.color || '#00c9a7'};letter-spacing:.03em">${DISTRICT_GEO.find(d => d.id === inc.district)?.label || inc.district}</span>` : ''}</td>
+      <td class="td-addr" title="${esc(inc.address)}">${esc(inc.address)}${inc.district ? `<br><span style="font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:${DISTRICT_GEO.find(d => d.id === inc.district)?.color || '#00c9a7'};letter-spacing:.03em">${DISTRICT_GEO.find(d => d.id === inc.district)?.label || esc(inc.district)}</span>` : ''}</td>
       <td class="td-desc" title="${esc(inc.description)}"><div class="td-desc-inner">${esc(inc.description)}</div></td>
       <td style="font-size:.875rem;color:var(--slate)">${esc(inc.reporter_name || '—')}</td>
       <td>${mc ? `<span class="media-pill">📎 ${mc}</span>` : '<span style="color:var(--slate2)">—</span>'}</td>
@@ -4565,7 +4565,7 @@
         const distColor = DISTRICT_GEO.find(d => d.id === districtId)?.color || '#00c9a7';
         const initials = (captain.full_name || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
         const avatar = captain.photo_url
-        ? `<img src="${captain.photo_url}" alt="${initials}" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid ${distColor}66;flex-shrink:0">`
+        ? `<img src="${esc(captain.photo_url)}" alt="${esc(initials)}" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid ${distColor}66;flex-shrink:0">`
         : `<div style="width:42px;height:42px;border-radius:50%;flex-shrink:0;background:${distColor}22;border:2px solid ${distColor}55;display:flex;align-items:center;justify-content:center;font-family:Rajdhani,sans-serif;font-size:1rem;font-weight:700;color:${distColor}">${initials}</div>`;
 
         return `<div class="mf-row" style="background:${distColor}0d;border:1px solid ${distColor}30;border-radius:6px;padding:10px 12px;">
@@ -4576,8 +4576,8 @@
       <div style="min-width:0">
         <div style="font-weight:600;font-size:.875rem;color:var(--white)">${
         esc(captain.full_name)}</div>
-        ${captain.phone ? `<div style="font-size:.875rem;color:var(--slate);margin-top:2px"><a href="tel:${captain.phone}" style="color:var(--slate);text-decoration:none" onmouseover="this.style.color='var(--teal)'" onmouseout="this.style.color='var(--slate)'">📞 ${fmtPhone(captain.phone)}</a></div>` : ''}
-        ${captain.email ? `<div style="font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:var(--slate);margin-top:2px"><a href="mailto:${captain.email}" style="color:var(--slate);text-decoration:none" onmouseover="this.style.color='var(--teal)'" onmouseout="this.style.color='var(--slate)'">✉️ ${esc(captain.email)}</a></div>` : ''}
+        ${captain.phone ? `<div style="font-size:.875rem;color:var(--slate);margin-top:2px"><a href="tel:${esc(captain.phone)}" style="color:var(--slate);text-decoration:none" onmouseover="this.style.color='var(--teal)'" onmouseout="this.style.color='var(--slate)'">📞 ${fmtPhone(captain.phone)}</a></div>` : ''}
+        ${captain.email ? `<div style="font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:var(--slate);margin-top:2px"><a href="mailto:${esc(captain.email)}" style="color:var(--slate);text-decoration:none" onmouseover="this.style.color='var(--teal)'" onmouseout="this.style.color='var(--slate)'">✉️ ${esc(captain.email)}</a></div>` : ''}
       </div>
     </div>
   </div>`
@@ -4591,12 +4591,12 @@
             return;
         const bc = inc.type_color === 'red' ? 'b-red' : inc.type_color === 'gold' ? 'b-gold' : 'b-teal';
         document.getElementById('mTitle').textContent = inc.type;
-        document.getElementById('mBadge').innerHTML = `<span class="badge ${bc}">${inc.type}</span>`;
+        document.getElementById('mBadge').innerHTML = `<span class="badge ${bc}">${esc(inc.type)}</span>`;
         const media = inc.incident_media || [];
         document.getElementById('mBody').innerHTML = `
     <div class="mf-row"><div class="mf-label">Incident #</div><div class="mf-val" style="font-family:'IBM Plex Mono',monospace;font-size:.875rem;color:var(--teal);letter-spacing:.05em">${incidentNumber(inc)}</div></div>
     <div class="mf-row"><div class="mf-label">Date &amp; Time</div><div class="mf-val">${fmtLong(inc.occurred_at)} &nbsp;${ageTag(inc.occurred_at)}</div></div>
-    ${inc.district ? `<div class="mf-row"><div class="mf-label">District</div><div class="mf-val"><span class="teal-badge">${DISTRICT_GEO.find(d => d.id === inc.district)?.label || inc.district}</span></div></div>` : ''}
+    ${inc.district ? `<div class="mf-row"><div class="mf-label">District</div><div class="mf-val"><span class="teal-badge">${DISTRICT_GEO.find(d => d.id === inc.district)?.label || esc(inc.district)}</span></div></div>` : ''}
     ${inc.district ? captainCardHtml(inc.district) : ''}
     <div class="mf-row"><div class="mf-label">Location</div><div class="mf-val">${esc(inc.address)}${inc.lat ? `<br><span style="font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:var(--teal)">${inc.lat.toFixed(5)}, ${inc.lng.toFixed(5)}</span> &nbsp;<a href="https://www.google.com/maps?q=&layer=c&cbll=${inc.lat},${inc.lng}" target="_blank" style="font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:var(--teal);text-decoration:none">🔭 Street View ↗</a>` : ''}</div></div>
     <div class="mf-row"><div class="mf-label">Description</div><div class="mf-val">${esc(inc.description)}</div></div>
@@ -4637,8 +4637,8 @@
         : ``}
     ${media.length ? `<div class="mf-row"><div class="mf-label">Media (${media.length})</div>
       <div class="modal-media">${media.map(m => `
-        <div class="modal-media-item" onclick="openLightbox('${m.public_url}','${m.file_type}')">
-          ${m.file_type === 'image' ? `<img src="${m.public_url}" alt="">` : `<video src="${m.public_url}" muted></video>`}
+        <div class="modal-media-item" onclick="openLightbox('${jsq(m.public_url)}','${jsq(m.file_type)}')">
+          ${m.file_type === 'image' ? `<img src="${esc(m.public_url)}" alt="">` : `<video src="${esc(m.public_url)}" muted></video>`}
         </div>`).join('')}
       </div></div>` : ''}
     <div style="margin-top:14px;font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:var(--slate2)">Submitted ${fmtLong(inc.created_at)}</div>
@@ -4754,8 +4754,7 @@
 
         document.getElementById('typeBreakdown').innerHTML = typeSorted.map(([type, count]) => `
     <div class="type-row">
-      <div class="type-row-label">${
-        type}</div>
+      <div class="type-row-label">${esc(type)}</div>
       <div class="type-bar-wrap">
         <div class="type-bar" style="width:${
         (count / typeMax * 100).toFixed(1)}%;background:${colors[typeColor[type]] || '#00c9a7'}"></div>
@@ -4817,7 +4816,7 @@
         const csv = [header, ...rows.map(i => [
         i.id, i.type, i.status,
         new Date(i.occurred_at).toLocaleString(),
-        i.address, `"${(i.description || '').replace(/"/g, '""')}"`,
+        i.address, i.description || '',
         i.reporter_name || '', i.police_report || '',
         i.suspect_height || '', i.suspect_build || '', i.suspect_age || '', i.suspect_gender || '',
         i.suspect_race || '', i.suspect_clothing || '', i.suspect_other || '',
@@ -4826,7 +4825,7 @@
         i.lat || '', i.lng || '',
         i.incident_media?.length || 0,
         new Date(i.created_at).toLocaleString()
-        ])].map(r => r.join(',')).join('\n');
+        ])].map(r => r.map(csvCell).join(',')).join('\n');
 
         const a = document.createElement('a');
         a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
@@ -5042,7 +5041,7 @@
             days === 0 ? 'Today' : days === 1 ? '1 day' : `${days} days`
             ]);
         });
-        const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+        const csv = rows.map(r => r.map(csvCell).join(',')).join('\n');
         const a = document.createElement('a');
         a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
         a.download = `HIBCW-Members-${new Date().toISOString().slice(0, 10)}.csv`;
@@ -5518,12 +5517,12 @@
             // Avatar HTML
             const avatarHtml = photoUrl
             ? `<div style="position:relative;display:inline-block;${canUpload ? 'cursor:pointer;' : ''}" ${canUpload ? `onclick="triggerCaptainPhotoUpload('${v}')" title="Click to change photo"` : ''}>
-           <img src="${photoUrl}" alt="${initials}" style="width:140px;height:140px;border-radius:50%;object-fit:cover;border:3px solid ${distColor}66;display:block;box-shadow:0 4px 16px rgba(0,0,0,.35)">
+           <img src="${esc(photoUrl)}" alt="${esc(initials)}" style="width:140px;height:140px;border-radius:50%;object-fit:cover;border:3px solid ${distColor}66;display:block;box-shadow:0 4px 16px rgba(0,0,0,.35)">
            ${canUpload ? `<div style="position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;font-size:.8125rem;color:#fff;font-weight:700" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0">📷 Change</div>` : ''}
          </div>`
 
             : `<div style="width:140px;height:140px;border-radius:50%;background:${distColor}20;border:3px solid ${distColor}44;display:flex;align-items:center;justify-content:center;font-family:Rajdhani,sans-serif;font-size:2.4rem;font-weight:700;color:${distColor};position:relative;${canUpload ? 'cursor:pointer;' : ''}" ${canUpload ? `onclick="triggerCaptainPhotoUpload('${v}')" title="Click to upload photo"` : ''}>
-           ${hasCaptain ? initials : '?'}
+           ${hasCaptain ? esc(initials) : '?'}
            ${canUpload && hasCaptain ? `<div style="position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;font-size:.8125rem;color:#fff;font-weight:700" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0">📷 Upload</div>` : ''}
          </div>`
             ;
@@ -5554,7 +5553,7 @@
             ${captainBiz ? `<div style="font-size:.875rem;color:var(--slate);margin-bottom:6px">🏢 ${esc(captainBiz)}</div>` : ''}
             ${(captainPhone || captainEmail) ? `
               <div style="display:flex;flex-direction:column;align-items:center;gap:5px;margin-top:6px;border-top:1px solid ${distColor}22;padding-top:8px">
-                ${captainPhone ? `<a href="tel:${captainPhone}" style="display:flex;align-items:center;gap:6px;text-decoration:none;color:var(--white);transition:color .15s;font-family:IBM Plex Mono,monospace;font-size:.875rem" onmouseover="this.style.color='${distColor}'" onmouseout="this.style.color='var(--white)'"><span>📞</span>${fmtPhone(captainPhone)}</a>` : ''}
+                ${captainPhone ? `<a href="tel:${esc(captainPhone)}" style="display:flex;align-items:center;gap:6px;text-decoration:none;color:var(--white);transition:color .15s;font-family:IBM Plex Mono,monospace;font-size:.875rem" onmouseover="this.style.color='${distColor}'" onmouseout="this.style.color='var(--white)'"><span>📞</span>${fmtPhone(captainPhone)}</a>` : ''}
                 ${captainEmail ? `<a href="mailto:${esc(captainEmail)}" style="display:flex;align-items:center;gap:6px;text-decoration:none;color:var(--white);transition:color .15s;font-family:IBM Plex Mono,monospace;font-size:.875rem;word-break:break-all;text-align:center" onmouseover="this.style.color='${distColor}'" onmouseout="this.style.color='var(--white)'"><span style="flex-shrink:0">✉️</span>${esc(captainEmail)}</a>` : ''}
               </div>
             `
@@ -5714,13 +5713,13 @@
           <div style="font-family:IBM Plex Mono,monospace;font-size:.8125rem;color:var(--slate)">${esc(a.email)}</div>
         </td>
         <td><span class="badge ${
-                roleColors[a.role] || 'b-teal'}">${roleLabels[a.role] || a.role}</span></td>
+                roleColors[a.role] || 'b-teal'}">${roleLabels[a.role] || esc(a.role)}</span></td>
         <td style="font-size:.875rem;color:var(--slate)">${esc(distLabel)}</td>
         <td style="font-family:IBM Plex Mono,monospace;font-size:.8125rem;color:var(--slate2)">${lastSeen}</td>
         <td style="white-space:nowrap;display:flex;gap:6px;align-items:center">
           <button class="btn btn-ghost" style="font-size:.8125rem;padding:3px 9px;border-color:var(--teal);color:var(--teal)" onclick="openEditAdmin('${
-                a.id}','${esc(a.email)}','${esc(a.full_name || '')}','${a.role}','${a.district || ''}')">✏️ Edit</button>
-          ${!isSelf ? `<button class="btn btn-red" style="font-size:.8125rem;padding:3px 9px" onclick="removeAdmin('${a.id}','${esc(a.email)}')">Remove</button>` : '<span style="font-size:.8125rem;color:var(--slate2)">—</span>'}
+                a.id}','${jsq(a.email)}','${jsq(a.full_name || '')}','${jsq(a.role)}','${jsq(a.district || '')}')">✏️ Edit</button>
+          ${!isSelf ? `<button class="btn btn-red" style="font-size:.8125rem;padding:3px 9px" onclick="removeAdmin('${a.id}','${jsq(a.email)}')">Remove</button>` : '<span style="font-size:.8125rem;color:var(--slate2)">—</span>'}
         </td>
       </tr>`
 
@@ -6212,7 +6211,7 @@
       <td style="padding:11px 14px">
         ${
 
-            phone ? `<a href="tel:${phone}" style="font-family:IBM Plex Mono,monospace;font-size:.875rem;color:var(--slate);text-decoration:none;white-space:nowrap" onmouseover="this.style.color='${distColor}'" onmouseout="this.style.color='var(--slate)'">${fmtPhone(phone)}</a>` : '<span style="color:var(--slate2);font-size:.875rem">—</span>'}
+            phone ? `<a href="tel:${esc(phone)}" style="font-family:IBM Plex Mono,monospace;font-size:.875rem;color:var(--slate);text-decoration:none;white-space:nowrap" onmouseover="this.style.color='${distColor}'" onmouseout="this.style.color='var(--slate)'">${fmtPhone(phone)}</a>` : '<span style="color:var(--slate2);font-size:.875rem">—</span>'}
       </td>
     </tr>`
 
@@ -6261,7 +6260,7 @@
           </td>
           <td style="padding:10px 12px;font-size:.875rem;color:var(--slate)">${
         esc(m.business_name || '—')}</td>
-          <td style="padding:10px 12px;font-size:.875rem;font-family:IBM Plex Mono,monospace;color:var(--slate)">${m.phone ? `<a href="tel:${m.phone}" style="color:var(--slate);text-decoration:none" title="Call">${fmtPhone(m.phone)}</a>` : '—'}</td>
+          <td style="padding:10px 12px;font-size:.875rem;font-family:IBM Plex Mono,monospace;color:var(--slate)">${m.phone ? `<a href="tel:${esc(m.phone)}" style="color:var(--slate);text-decoration:none" title="Call">${fmtPhone(m.phone)}</a>` : '—'}</td>
           <td style="padding:10px 12px;font-size:.875rem;font-family:IBM Plex Mono,monospace;color:var(--slate)">${esc(m.email || '—')}</td>
           <td style="padding:10px 12px;text-align:right">
             <button class="btn btn-ghost captain-hidden" style="font-size:.8125rem;padding:3px 9px" onclick="closeDstModal();openEditMember('${
@@ -6420,14 +6419,14 @@
             return `<tr data-id="${b.id}" data-name="${esc((b.business_name||'').toLowerCase())}" data-type="${esc((b.business_type||'').toLowerCase())}" data-contact="${esc((b.contact_name||'').toLowerCase())}" data-status="${b.status||''}" style="border-bottom:1px solid var(--b2);transition:background .12s" onmouseover="this.style.background='rgba(255,255,255,.02)'" onmouseout="this.style.background='transparent'">
               <td style="padding:10px 14px">
                 <div style="font-size:.875rem;font-weight:500;color:var(--white)">${esc(b.business_name||'—')}</div>
-                <div style="font-size:.8125rem;color:var(--slate);margin-top:1px">${esc(b.city||'')}${b.zip?' '+b.zip:''}</div>
+                <div style="font-size:.8125rem;color:var(--slate);margin-top:1px">${esc(b.city||'')}${b.zip?' '+esc(b.zip):''}</div>
               </td>
               <td style="padding:10px 14px;font-size:.875rem;color:var(--white)">${esc(b.business_type||'—')}</td>
               <td style="padding:10px 14px">
                 <div style="font-size:.875rem;color:var(--white)">${esc(b.contact_name||'—')}</div>
                 <div style="font-size:.8125rem;color:var(--slate)">${b.phone?fmtPhone(b.phone):''}</div>
               </td>
-              <td style="padding:10px 14px;font-family:'IBM Plex Mono',monospace;font-size:.875rem;font-weight:700;color:${b.business_number?'var(--white)':'var(--slate2)'}">${b.business_number||'—'}</td>
+              <td style="padding:10px 14px;font-family:'IBM Plex Mono',monospace;font-size:.875rem;font-weight:700;color:${b.business_number?'var(--white)':'var(--slate2)'}">${esc(b.business_number||'—')}</td>
               <td style="padding:10px 14px"><span style="font-family:'IBM Plex Mono',monospace;font-size:.8125rem;background:${sc}15;color:${sc};border:1px solid ${sc}33;border-radius:3px;padding:2px 7px;text-transform:capitalize">${b.status||'—'}</span></td>
               <td style="padding:10px 14px;font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:${b.packet_sent_at?'var(--teal)':'var(--slate2)'}">${b.packet_sent_at?'📦 '+new Date(b.packet_sent_at).toLocaleDateString():'—'}</td>
               <td style="padding:10px 14px;text-align:right" class="captain-hidden">
@@ -6476,7 +6475,7 @@
             b.approved_at?new Date(b.approved_at).toLocaleDateString():'',
             b.packet_sent_at?new Date(b.packet_sent_at).toLocaleDateString():'',
             (b.notes||'').replace(/\n/g,' ')
-        ].map(v => `"${String(v).replace(/"/g,'""')}"`))];
+        ].map(csvCell))];
 
         const csv  = csvRows.map(r=>r.join(',')).join('\n');
         const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
@@ -6538,7 +6537,7 @@
           <tbody>
             ${rows.map((b,i)=>`<tr>
               <td style="color:#7a8fa6;width:28px">${i+1}</td>
-              <td><strong>${esc(b.business_name||'—')}</strong><br><span style="color:#7a8fa6">${esc(b.city||'')}${b.zip?' '+b.zip:''}</span></td>
+              <td><strong>${esc(b.business_name||'—')}</strong><br><span style="color:#7a8fa6">${esc(b.city||'')}${b.zip?' '+esc(b.zip):''}</span></td>
               <td>${esc(b.business_type||'—')}</td>
               <td>${esc(distLabel(b.district))}</td>
               <td>${esc(b.contact_name||'—')}</td>
@@ -6615,7 +6614,7 @@
           <tbody>
             ${businesses.map((b,i)=>`<tr>
               <td style="color:#7a8fa6;width:28px">${i+1}</td>
-              <td><strong>${esc(b.business_name||'—')}</strong><br><span style="color:#7a8fa6">${esc(b.city||'')}${b.zip?' '+b.zip:''}</span></td>
+              <td><strong>${esc(b.business_name||'—')}</strong><br><span style="color:#7a8fa6">${esc(b.city||'')}${b.zip?' '+esc(b.zip):''}</span></td>
               <td>${esc(b.business_type||'—')}</td>
               <td>${esc(b.contact_name||'—')}</td>
               <td style="white-space:nowrap">${b.phone?fmtPhone(b.phone):'—'}</td>
@@ -6661,11 +6660,11 @@
     <tr>
       <td class="num">${
         i + 1}</td>
-      <td>${m.full_name || '—'}${m.captain_name ? ' <span class="cap-badge">★ Captain</span>' : ''}</td>
-      <td>${m.business_name || '—'}</td>
-      <td>${m.business_address ? [m.business_address, m.business_city, m.business_state, m.business_zip].filter(Boolean).join(', ') : '—'}</td>
+      <td>${esc(m.full_name || '—')}${m.captain_name ? ' <span class="cap-badge">★ Captain</span>' : ''}</td>
+      <td>${esc(m.business_name || '—')}</td>
+      <td>${m.business_address ? esc([m.business_address, m.business_city, m.business_state, m.business_zip].filter(Boolean).join(', ')) : '—'}</td>
       <td>${fmtPhone(m.phone) || '—'}</td>
-      <td>${m.email || '—'}</td>
+      <td>${esc(m.email || '—')}</td>
     </tr>`
         ).join('');
 
@@ -6673,9 +6672,7 @@
 <html>
 <head>
   <meta charset="UTF-8">
-  <title>HIBCW ${
-
-        distLabel} — Member Roster</title>
+  <title>HIBCW ${esc(distLabel)} — Member Roster</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
 
@@ -6741,12 +6738,9 @@
   </div>
 
   <div class="district-banner">
-    <div class="district-name">${
-
-        distLabel}</div>
+    <div class="district-name">${esc(distLabel)}</div>
     <div class="district-meta">
-      District Captain: <span>${
-        captain}</span> &nbsp;·&nbsp;
+      District Captain: <span>${esc(captain)}</span> &nbsp;·&nbsp;
       Total Members: <span>${members.length}</span>
     </div>
   </div>
@@ -7015,7 +7009,7 @@
       </td>
       <td style="padding:10px 12px;font-size:.875rem;color:var(--slate)">${
         esc(m.business_name || '—')}</td>
-      <td style="padding:10px 12px;font-size:.875rem;font-family:IBM Plex Mono,monospace;color:var(--slate)">${m.phone ? `<a href="tel:${m.phone}" style="color:var(--slate);text-decoration:none" title="Call">${fmtPhone(m.phone)}</a>` : '—'}</td>
+      <td style="padding:10px 12px;font-size:.875rem;font-family:IBM Plex Mono,monospace;color:var(--slate)">${m.phone ? `<a href="tel:${esc(m.phone)}" style="color:var(--slate);text-decoration:none" title="Call">${fmtPhone(m.phone)}</a>` : '—'}</td>
       <td style="padding:10px 12px;font-size:.875rem;font-family:IBM Plex Mono,monospace;color:var(--slate)">${esc(m.email || '—')}</td>
       <td style="padding:10px 12px;text-align:right">
         <button class="btn btn-ghost captain-hidden" style="font-size:.8125rem;padding:3px 9px" onclick="closeDstModal();openEditMember('${
@@ -7110,14 +7104,14 @@
       <div class="app-meta">Submitted ${fmt(a.created_at)}</div>
       <div class="app-actions">
         ${a.status === 'pending' ? `
-          <button class="btn btn-teal ${currentRole==='captain'&&a.district!==captainDistrict?'captain-hidden':''}" onclick="approveApp('${a.id}','${esc(a.email)}','${esc(a.full_name)}')">✅ Approve</button>
+          <button class="btn btn-teal ${currentRole==='captain'&&a.district!==captainDistrict?'captain-hidden':''}" onclick="approveApp('${a.id}','${jsq(a.email)}','${jsq(a.full_name)}')">✅ Approve</button>
           <button class="btn btn-red ${currentRole==='captain'&&a.district!==captainDistrict?'captain-hidden':''}"  onclick="rejectApp('${a.id}')">❌ Reject</button>
         ` : ''}
         ${a.status === 'approved' ? `
           <button class="btn btn-ghost ${currentRole==='captain'&&a.district!==captainDistrict?'captain-hidden':''}" onclick="rejectApp('${a.id}')">Revoke</button>
         ` : ''}
         ${a.status === 'rejected' ? `
-          <button class="btn btn-teal ${currentRole==='captain'&&a.district!==captainDistrict?'captain-hidden':''}" onclick="approveApp('${a.id}','${esc(a.email)}','${esc(a.full_name)}')">Re-approve</button>
+          <button class="btn btn-teal ${currentRole==='captain'&&a.district!==captainDistrict?'captain-hidden':''}" onclick="approveApp('${a.id}','${jsq(a.email)}','${jsq(a.full_name)}')">Re-approve</button>
         ` : ''}
         ${currentRole !== 'captain' ? `<button class="btn btn-ghost" onclick="deleteApp('${a.id}')">Delete</button>` : ''}
       </div>
@@ -7717,7 +7711,7 @@
               <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 100px 120px 140px;padding:11px 16px;border-bottom:${i<filtered.length-1?'1px solid var(--b2)':'none'};align-items:center;transition:background .15s" onmouseover="this.style.background='rgba(255,255,255,.02)'" onmouseout="this.style.background='transparent'">
                 <div>
                   <div style="font-weight:500;color:var(--white);font-size:.875rem">${esc(b.business_name)}${packetBadge}</div>
-                  <div style="font-size:.875rem;color:var(--slate);margin-top:2px">${esc(b.city||'')}${b.zip?' '+b.zip:''}</div>
+                  <div style="font-size:.875rem;color:var(--slate);margin-top:2px">${esc(b.city||'')}${b.zip?' '+esc(b.zip):''}</div>
                 </div>
                 <div style="font-size:.875rem;color:var(--white)">${esc(b.business_type||'—')}</div>
                 <div><span style="font-family:'IBM Plex Mono',monospace;font-size:.8125rem;background:${distColor}15;color:${distColor};border:1px solid ${distColor}33;border-radius:3px;padding:2px 6px">${esc(KIAA_DISTRICTS.find(d=>d.id===b.district)?.label||b.district||'—')}</span></div>
@@ -8147,7 +8141,7 @@
                     </div>
                     ${canEdit?`
                     <div style="display:flex;gap:8px;flex-wrap:wrap">
-                      <button onclick="showView('registry');setTimeout(()=>{document.getElementById('registrySearch').value='${esc(b.business_number)}';renderRegistry();},200)" style="background:rgba(0,201,167,.1);border:1px solid rgba(0,201,167,.3);border-radius:5px;padding:7px 14px;color:var(--teal);font-family:'IBM Plex Mono',monospace;font-size:.8125rem;cursor:pointer">
+                      <button onclick="showView('registry');setTimeout(()=>{document.getElementById('registrySearch').value='${jsq(b.business_number)}';renderRegistry();},200)" style="background:rgba(0,201,167,.1);border:1px solid rgba(0,201,167,.3);border-radius:5px;padding:7px 14px;color:var(--teal);font-family:'IBM Plex Mono',monospace;font-size:.8125rem;cursor:pointer">
                         Open in Registry →
                       </button>
                     </div>`:''}
@@ -8675,9 +8669,18 @@
         return `ALT-${prefix}-${ymd}-${a.id.slice(-4).toUpperCase()}`;
     }
     function esc(s) {
-        const d = document.createElement('div');
-        d.textContent = s || '';
-        return d.innerHTML;
+        return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    // For text placed inside an onclick="fn('...')" argument: safe for JavaScript AND HTML.
+    function jsq(s) {
+        return esc(String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, '\\n'));
+    }
+    // One spreadsheet cell: quoted, and text that Excel would treat as a formula is defused.
+    function csvCell(v) {
+        let t = String(v ?? '');
+        if (/^[=+\-@\t\r]/.test(t) && !/^-?\d+(\.\d+)?$/.test(t)) t = "'" + t;
+        return '"' + t.replace(/"/g, '""') + '"';
     }
     function ageTag(iso) {
         const mins = (Date.now() - new Date(iso)) / 60000;
@@ -9027,7 +9030,7 @@
                   </div>
                   <div style="display:flex;gap:6px;margin-top:7px">
                     <button onclick="unarchiveAlert('${a.id}')" style="background:none;border:1px solid rgba(0,201,167,.3);border-radius:3px;padding:2px 8px;color:var(--teal);font-size:.8125rem;cursor:pointer;font-family:'IBM Plex Mono',monospace">↩ Restore</button>
-                    <button onclick="deleteAdminAlert('${a.id}','${esc(a.media_url||'')}')" style="background:none;border:1px solid rgba(232,65,90,.25);border-radius:3px;padding:2px 8px;color:var(--red);font-size:.8125rem;cursor:pointer;font-family:'IBM Plex Mono',monospace">✕ Delete Permanently</button>
+                    <button onclick="deleteAdminAlert('${a.id}','${jsq(a.media_url||'')}')" style="background:none;border:1px solid rgba(232,65,90,.25);border-radius:3px;padding:2px 8px;color:var(--red);font-size:.8125rem;cursor:pointer;font-family:'IBM Plex Mono',monospace">✕ Delete Permanently</button>
                   </div>
                 </div>`;
             }).join('');
@@ -9107,7 +9110,7 @@
                     ${(isAdminUser || (isCaptain && captainDistrict && a.district === captainDistrict)) ? `
                     <div style="display:flex;gap:6px">
                       <button onclick="archiveActiveAlert('${a.id}')" style="background:none;border:1px solid rgba(245,166,35,.3);border-radius:3px;padding:2px 8px;color:var(--gold);font-size:.8125rem;cursor:pointer;font-family:'IBM Plex Mono',monospace" title="Archive — removes from public feed, keeps as record">📦 Archive</button>
-                      ${isAdminUser ? `<button onclick="deleteAdminAlert('${a.id}','${esc(a.media_url||'')}')" style="background:none;border:1px solid rgba(232,65,90,.3);border-radius:3px;padding:2px 8px;color:var(--red);font-size:.8125rem;cursor:pointer;font-family:'IBM Plex Mono',monospace">✕ Delete</button>` : ''}
+                      ${isAdminUser ? `<button onclick="deleteAdminAlert('${a.id}','${jsq(a.media_url||'')}')" style="background:none;border:1px solid rgba(232,65,90,.3);border-radius:3px;padding:2px 8px;color:var(--red);font-size:.8125rem;cursor:pointer;font-family:'IBM Plex Mono',monospace">✕ Delete</button>` : ''}
                     </div>` : ''}
                   </div>
                 </div>`;
@@ -9209,7 +9212,7 @@
                   </div>
                   <div style="display:flex;gap:6px;margin-top:7px">
                     <button onclick="unarchiveAlert('${a.id}')" style="background:none;border:1px solid rgba(0,201,167,.3);border-radius:3px;padding:2px 8px;color:var(--teal);font-size:.8125rem;cursor:pointer;font-family:'IBM Plex Mono',monospace">↩ Restore</button>
-                    <button onclick="deleteAdminAlert('${a.id}','${esc(a.media_url||'')}')" style="background:none;border:1px solid rgba(232,65,90,.25);border-radius:3px;padding:2px 8px;color:var(--red);font-size:.8125rem;cursor:pointer;font-family:'IBM Plex Mono',monospace">✕ Delete Permanently</button>
+                    <button onclick="deleteAdminAlert('${a.id}','${jsq(a.media_url||'')}')" style="background:none;border:1px solid rgba(232,65,90,.25);border-radius:3px;padding:2px 8px;color:var(--red);font-size:.8125rem;cursor:pointer;font-family:'IBM Plex Mono',monospace">✕ Delete Permanently</button>
                   </div>
                 </div>`;
             }).join('');
@@ -9574,7 +9577,7 @@
             <span>👤 ${esc(a.sent_by_name || 'Admin')} · ${fmt(a.created_at)}${a.is_edited ? ' · <em>edited</em>' : ''}</span>
             <div style="display:flex;gap:4px">
               <button onclick="archiveAdminAlert('${a.id}')" style="background:none;border:1px solid rgba(245,166,35,.25);border-radius:3px;padding:1px 7px;color:var(--gold);font-size:.8125rem;cursor:pointer;font-family:'IBM Plex Mono',monospace" title="Archive — hides from public, keeps as record">📦</button>
-              <button onclick="deleteAdminAlert('${a.id}','${esc(a.media_url || '')}')" style="background:none;border:1px solid rgba(232,65,90,.25);border-radius:3px;padding:1px 7px;color:var(--red);font-size:.8125rem;cursor:pointer;font-family:'IBM Plex Mono',monospace">✕</button>
+              <button onclick="deleteAdminAlert('${a.id}','${jsq(a.media_url || '')}')" style="background:none;border:1px solid rgba(232,65,90,.25);border-radius:3px;padding:1px 7px;color:var(--red);font-size:.8125rem;cursor:pointer;font-family:'IBM Plex Mono',monospace">✕</button>
             </div>
           </div>
         </div>`;
@@ -10115,7 +10118,7 @@
                 icon: admMakeMarker(inc.type, inc.type_color)
             });
             m.bindPopup(`
-      <div class="pu-type" style="color:${inc.type_color === 'red' ? '#e8415a' : inc.type_color === 'gold' ? '#f5a623' : '#00c9a7'}">${inc.type.toUpperCase()}</div>
+      <div class="pu-type" style="color:${inc.type_color === 'red' ? '#e8415a' : inc.type_color === 'gold' ? '#f5a623' : '#00c9a7'}">${esc(inc.type.toUpperCase())}</div>
       <div class="pu-addr">📍 ${esc(inc.address)}</div>
       <div class="pu-time">${fmt(inc.occurred_at)}</div>
       <button class="pu-btn" onclick="openDetail('${inc.id}')">View Details</button>
@@ -10157,7 +10160,7 @@
             return `<div class="map-inc-card" id="mapc-${inc.id}" onclick="admCardClick('${inc.id}')">
       <div class="map-card-row">
         <span class="badge ${
-            bc}">${emoji} ${inc.type}</span>
+            bc}">${emoji} ${esc(inc.type)}</span>
         <span class="map-card-time">${fmt(inc.occurred_at)}</span>
       </div>
       <div class="map-card-addr">📍 ${

@@ -104,7 +104,7 @@ $$;
 create or replace function private.hibcw_rate_check(p_bucket text)
 returns void
 language plpgsql volatile security definer
-set search_path = private, public, pg_temp
+set search_path = private, public, extensions, pg_temp
 as $$
 declare
   s     private.hibcw_rate_settings;

@@ -1769,10 +1769,11 @@ async function loadCaptains() {
   if (!sb) return;
   try {
     // Use the public_captains view — readable by anon users, no RLS block.
-    const { data, error } = await sb
+    let { data, error } = await sb
       .from('public_captains')
       .select('full_name, email, photo_url, district, captain_name');
     if (error || !data) return;
+    data = data.map(cleanRow);
 
     // Priority 1: exact name match (true captain record)
     // Priority 2: any approved member with a captain_name set for that district
@@ -1876,7 +1877,7 @@ async function loadIncidents() {
   if (!sb) return;
   const {data,error} = await sb.from('incidents').select('id,created_at,type,type_color,occurred_at,address,description,police_report,suspect_height,suspect_build,suspect_age,suspect_gender,suspect_race,suspect_clothing,suspect_other,vehicle_make,vehicle_model,vehicle_color,vehicle_year,vehicle_plate,vehicle_notes,lat,lng,status,is_recurring,is_verified_member,district,incident_media(*)').eq('status','active').order('occurred_at',{ascending:false});
   if (error) { console.error(error); return; }
-  incidents = data || [];
+  incidents = (data || []).map(cleanRow);
   incidents.forEach(addMarker);
   updateCount();
   updateStats();
@@ -1968,7 +1969,7 @@ function openModal(id) {
   const inc = incidents.find(i=>i.id===id);
   if (!inc) return;
   const bc = inc.type_color==='red'?'b-red':inc.type_color==='gold'?'b-gold':'b-teal';
-  document.getElementById('mTitle').textContent = inc.type;
+  document.getElementById('mTitle').innerHTML = inc.type; // already made safe by cleanRow
   document.getElementById('mBadge').innerHTML = `<span class="badge ${bc}">${inc.type}</span>`;
   const media = inc.incident_media||[];
   document.getElementById('mBody').innerHTML = `
@@ -2002,7 +2003,7 @@ function openModal(id) {
     </div>`:``}
     ${media.length?`<div class="mf-row"><div class="mf-label">Media (${media.length})</div>
       <div class="modal-media">${media.map(m=>`
-        <div class="modal-media-item" onclick="openLightbox('${m.public_url}','${m.file_type}')">
+        <div class="modal-media-item" data-url="${m.public_url}" data-type="${m.file_type}" onclick="openLightbox(this.dataset.url,this.dataset.type)">
           ${m.file_type==='image'?`<img src="${m.public_url}" alt="${m.file_name}">`:`<video src="${m.public_url}" muted></video>`}
         </div>`).join('')}
       </div></div>`:''}
@@ -2316,7 +2317,8 @@ function clearMapFilter() {
 
   // Realtime — new incidents appear instantly
   sb.channel('incidents').on('postgres_changes',{event:'INSERT',schema:'public',table:'incidents'}, async p => {
-    const {data} = await sb.from('incidents').select('id,created_at,type,type_color,occurred_at,address,description,police_report,suspect_height,suspect_build,suspect_age,suspect_gender,suspect_race,suspect_clothing,suspect_other,vehicle_make,vehicle_model,vehicle_color,vehicle_year,vehicle_plate,vehicle_notes,lat,lng,status,is_recurring,is_verified_member,district,incident_media(*)').eq('id',p.new.id).single();
+    const {data: raw} = await sb.from('incidents').select('id,created_at,type,type_color,occurred_at,address,description,police_report,suspect_height,suspect_build,suspect_age,suspect_gender,suspect_race,suspect_clothing,suspect_other,vehicle_make,vehicle_model,vehicle_color,vehicle_year,vehicle_plate,vehicle_notes,lat,lng,status,is_recurring,is_verified_member,district,incident_media(*)').eq('id',p.new.id).single();
+    const data = raw ? cleanRow(raw) : null;
     if (data && !incidents.find(i=>i.id===data.id)) {
       incidents.unshift(data);
       addMarker(data);
@@ -2465,7 +2467,16 @@ function dismissAlertBanner() {
 }
 
 function escHtml(s) {
-  const d = document.createElement('div'); d.textContent = s||''; return d.innerHTML;
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+// Makes every piece of text that came from the database safe to put on the
+// page. Public submissions can contain anything, so the map never shows them raw.
+function cleanRow(v) {
+  if (typeof v === 'string') return escHtml(v);
+  if (Array.isArray(v)) return v.map(cleanRow);
+  if (v && typeof v === 'object') { const o = {}; for (const k in v) o[k] = cleanRow(v[k]); return o; }
+  return v;
 }
 
 /* ════════════════════════════════════════════════════
