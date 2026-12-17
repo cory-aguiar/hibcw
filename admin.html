@@ -3703,7 +3703,8 @@
             return;
         }
 
-        currentRole = roleData.role; // 'superadmin' | 'admin' | 'captain'
+        currentRole = roleData.role; // 'superadmin' | 'admin' | 'captain' | 'zone_lead'
+        if (currentRole === 'zone_lead') { location.replace('zone.html'); return; }   // Zone Leads have their own page
         currentUserEmail = email;
         currentUserName = roleData.full_name || email;
         captainDistrict = roleData.district || null;
@@ -3947,6 +3948,7 @@
     async function loadAll() {
         if (!sb)
             return;
+        if (!zonesLoaded) { zonesLoaded = true; await loadZonesAdm(); }
         const {data, error} = await sb
         .from('incidents')
         .select('*, incident_media(*)')
@@ -4054,6 +4056,118 @@
         } else {
             renderCurrentView();
         }
+    }
+
+    /* ════════════════════════════════════════════════════
+       ZONES — areas inside a district, and their Zone Leads
+    ════════════════════════════════════════════════════ */
+    let zonesAdm = [], zoneLeadsAdm = [], zonesLoaded = false;
+    function zoneAdm(id) { return id ? zonesAdm.find(z => z.id === id) : null; }
+    function zonesInDistrict(d) { return zonesAdm.filter(z => z.district === d && z.active !== false); }
+    function zoneTagAdm(id) {
+        const z = zoneAdm(id); if (!z) return '';
+        return `<span style="display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:${z.color};border:1px dashed ${z.color}99;background:${z.color}1a;border-radius:3px;padding:0 6px;margin-top:3px;white-space:nowrap">◇ ${esc(z.name)}</span>`;
+    }
+    function canEditDistrict(d) { return currentRole === 'admin' || currentRole === 'superadmin' || (currentRole === 'captain' && d === captainDistrict); }
+    function zoneSelectHtml(table, id, district, current) {
+        const zs = zonesInDistrict(district);
+        if (!zs.length || !id) return current ? '<br>' + zoneTagAdm(current) : '';
+        if (!canEditDistrict(district)) return current ? '<br>' + zoneTagAdm(current) : '';
+        return `<br><select class="tb-select" aria-label="Zone" style="margin-top:4px;padding:3px 6px;font-size:.8125rem;max-width:200px" onclick="event.stopPropagation()" onchange="setRecordZone('${table}','${id}',this.value)">
+            <option value="">No zone</option>${zs.map(z => `<option value="${z.id}" ${z.id === current ? 'selected' : ''}>${esc(z.name)}</option>`).join('')}</select>`;
+    }
+    async function setRecordZone(table, id, zone) {
+        if (!['member_applications', 'business_registry'].includes(table)) return;
+        const {error} = await sb.from(table).update({ zone: zone || null }).eq('id', id);
+        if (error) { showToast('⚠️', 'Zone not saved: ' + error.message, 'err'); return; }
+        showToast('✅', zone ? `Zone set: ${zoneAdm(zone)?.name || zone}` : 'Zone cleared.');
+        if (table === 'member_applications') { const m = memberList.find(x => x.app_id === id); if (m) m.zone = zone || null; }
+        if (table === 'business_registry' && typeof registryList !== 'undefined') { const b = registryList.find(x => x.id === id); if (b) b.zone = zone || null; }
+    }
+    function fillZoneSelect(sel, district, allLabel) {
+        if (!sel) return;
+        const zs = zonesInDistrict(district);
+        sel.innerHTML = '';
+        const all = document.createElement('option'); all.value = ''; all.textContent = allLabel; sel.appendChild(all);
+        zs.forEach(z => { const o = document.createElement('option'); o.value = z.id; o.textContent = `${z.name} only`; sel.appendChild(o); });
+        const wrap = sel.closest('[data-zone-wrap]');
+        if (wrap) wrap.style.display = zs.length ? '' : 'none';
+    }
+    function setupAlertZoneSelects() {
+        const msg = document.getElementById('captainAlertMsg');
+        if (msg && !document.getElementById('captainAlertZone')) {
+            const w = document.createElement('div');
+            w.dataset.zoneWrap = '1'; w.style.cssText = 'margin-bottom:8px;display:none';
+            w.innerHTML = `<label for="captainAlertZone" style="display:block;font-family:'IBM Plex Mono',monospace;font-size:.8125rem;letter-spacing:.03em;color:var(--slate);margin-bottom:4px">SEND TO</label><select id="captainAlertZone" class="tb-select" style="width:100%;padding:8px 10px"></select>`;
+            msg.before(w);
+        }
+        fillZoneSelect(document.getElementById('captainAlertZone'), captainDistrict, 'Everyone in my district');
+        const ds = document.getElementById('adminAlertDistrict');
+        if (ds && !document.getElementById('adminAlertZone')) {
+            const row = document.createElement('div');
+            row.className = 'mf-row'; row.dataset.zoneWrap = '1'; row.style.display = 'none';
+            row.innerHTML = `<label class="mf-label" for="adminAlertZone">Send to</label><select id="adminAlertZone" style="width:100%;background:rgba(255,255,255,.05);border:1px solid var(--b2);border-radius:5px;padding:9px 12px;color:var(--white);font-size:.875rem;outline:none"></select>`;
+            ds.closest('.mf-row').after(row);
+            ds.addEventListener('change', () => fillZoneSelect(document.getElementById('adminAlertZone'), ds.value, 'Everyone in this district'));
+        }
+        if (ds) fillZoneSelect(document.getElementById('adminAlertZone'), ds.value, 'Everyone in this district');
+    }
+    function setupZoneAdminFields() {
+        // Invite form: Zone Lead role + zone picker
+        const role = document.getElementById('inviteRole');
+        if (role && zonesAdm.length && !role.querySelector('option[value="zone_lead"]')) {
+            role.insertAdjacentHTML('beforeend', '<option value="zone_lead">Zone Lead</option>');
+            const w = document.createElement('div');
+            w.id = 'inviteZoneWrap'; w.style.cssText = 'min-width:220px;display:none';
+            w.innerHTML = `<div class="fg-label" style="margin-bottom:5px">Zone</div><select class="tb-select" id="inviteZone" style="width:100%;padding:8px 10px"><option value="">— Select zone…</option>${zonesAdm.map(z => `<option value="${z.id}">${esc(z.name)} (${esc(districtLabel(z.district))})</option>`).join('')}</select>`;
+            document.getElementById('inviteDistrictWrap')?.after(w);
+            role.addEventListener('change', () => { w.style.display = role.value === 'zone_lead' ? '' : 'none'; });
+        }
+        // Edit form
+        const er = document.getElementById('editAdminRole');
+        if (er && zonesAdm.length && !er.querySelector('option[value="zone_lead"]')) {
+            er.insertAdjacentHTML('beforeend', '<option value="zone_lead">📍 Zone Lead</option>');
+            const g = document.createElement('div');
+            g.className = 'mf-group'; g.id = 'editAdminZoneGroup'; g.style.display = 'none';
+            g.innerHTML = `<div class="mf-label">Zone</div><select class="tb-select" id="editAdminZone" style="width:100%;padding:8px 10px"><option value="">— Select zone…</option>${zonesAdm.map(z => `<option value="${z.id}">${esc(z.name)} (${esc(districtLabel(z.district))})</option>`).join('')}</select>`;
+            document.getElementById('editAdminDistrictGroup')?.after(g);
+        }
+    }
+    function zonesBlockHtml(districtId, distColor) {
+        const zs = zonesInDistrict(districtId);
+        if (!zs.length) return '';
+        const isAdmin = currentRole === 'admin' || currentRole === 'superadmin';
+        return `<div style="display:flex;flex-direction:column;gap:6px">
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:.8125rem;letter-spacing:.03em;color:var(--slate)">ZONES</div>
+          ${zs.map(z => {
+            const lead = zoneLeadsAdm.find(l => l.zone === z.id);
+            const n = allIncidents.filter(i => i.zone === z.id && i.status === 'active').length;
+            return `<div style="border-left:3px solid ${z.color};background:rgba(255,255,255,.03);border-radius:5px;padding:8px 10px">
+              <div style="font-weight:600;color:var(--white)">${esc(z.name)} <span style="font-size:.8125rem;color:var(--slate);font-weight:400">· ${n} active report${n !== 1 ? 's' : ''}</span></div>
+              ${lead ? `<div style="font-size:.875rem;color:var(--slate)">📍 Zone Lead: ${esc(lead.full_name || lead.email)} · ${esc(lead.email)}</div>`
+                     : `<div style="font-size:.875rem;color:var(--gold)">No Zone Lead yet${isAdmin ? ` · <a href="#" style="color:var(--teal)" onclick="event.preventDefault();showView('admins');setTimeout(()=>{const r=document.getElementById('inviteRole');if(r){r.value='zone_lead';r.dispatchEvent(new Event('change'));const s=document.getElementById('inviteZone');if(s)s.value='${z.id}';}},150)">Invite one</a>` : ''}</div>`}
+            </div>`;
+          }).join('')}
+        </div>`;
+    }
+    async function loadZonesAdm() {
+        if (!sb) return;
+        try {
+            const [zr, lr] = await Promise.all([
+                sb.from('hibcw_zones').select('id,name,district,color,active').order('name'),
+                sb.from('admin_roles').select('email,full_name,zone').eq('role', 'zone_lead'),
+            ]);
+            zonesAdm = (zr.data || []).filter(z => /^#[0-9a-f]{6}$/i.test(z.color));
+            zoneLeadsAdm = lr.data || [];
+        } catch (e) { zonesAdm = []; zoneLeadsAdm = []; }
+        document.querySelectorAll('select[id^="district-"]').forEach(sel => {
+            if (!zonesAdm.length || sel.querySelector('optgroup[data-z]')) return;
+            const g = document.createElement('optgroup'); g.label = 'Zones'; g.dataset.z = '1';
+            zonesAdm.forEach(z => { const o = document.createElement('option'); o.value = 'zone:' + z.id; o.textContent = z.name; g.appendChild(o); });
+            sel.appendChild(g);
+        });
+        setupAlertZoneSelects();
+        setupZoneAdminFields();
     }
 
     function renderCurrentView() {
@@ -4183,7 +4297,9 @@
 
         // District — filter directly on incident.district field
         if (f.district) {
-            rows = rows.filter(i => i.district === f.district);
+            rows = f.district.startsWith('zone:')
+                ? rows.filter(i => i.zone === f.district.slice(5))
+                : rows.filter(i => i.district === f.district);
         }
 
         // Date range (compared against occurred_at)
@@ -4371,7 +4487,7 @@
       ${showCb ? `<td><input type="checkbox" class="row-cb" data-id="${inc.id}" onchange="toggleRow('${inc.id}',this.checked)" ${selectedIds.has(inc.id) ? 'checked' : ''}></td>` : ''}
       <td class="td-type"><span class="badge ${bc}">${esc(inc.type)}</span>${inc.is_recurring ? '<br><span class="recurring-flag" style="margin-top:3px">🔁 Recurring</span>' : ''} ${inc.is_verified_member ? '<br><span class="verified-badge" style="margin-top:3px">✅ Member</span>' : ''}<br><span style="font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:var(--slate);letter-spacing:.03em">${incidentNumber(inc)}</span></td>
       <td class="td-time">${fmt(inc.occurred_at)}<br>${ageTag(inc.occurred_at)}</td>
-      <td class="td-addr" title="${esc(inc.address)}">${esc(inc.address)}${inc.district ? `<br><span style="font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:${DISTRICT_GEO.find(d => d.id === inc.district)?.color || '#00c9a7'};letter-spacing:.03em">${DISTRICT_GEO.find(d => d.id === inc.district)?.label || esc(inc.district)}</span>` : ''}</td>
+      <td class="td-addr" title="${esc(inc.address)}">${esc(inc.address)}${inc.district ? `<br><span style="font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:${DISTRICT_GEO.find(d => d.id === inc.district)?.color || '#00c9a7'};letter-spacing:.03em">${DISTRICT_GEO.find(d => d.id === inc.district)?.label || esc(inc.district)}</span>` : ''}${inc.zone ? '<br>' + zoneTagAdm(inc.zone) : ''}</td>
       <td class="td-desc" title="${esc(inc.description)}"><div class="td-desc-inner">${esc(inc.description)}</div></td>
       <td style="font-size:.875rem;color:var(--slate)">${esc(inc.reporter_name || '—')}</td>
       <td>${mc ? `<span class="media-pill">📎 ${mc}</span>` : '<span style="color:var(--slate2)">—</span>'}</td>
@@ -4572,6 +4688,7 @@
     <div class="mf-row"><div class="mf-label">Incident #</div><div class="mf-val" style="font-family:'IBM Plex Mono',monospace;font-size:.875rem;color:var(--teal);letter-spacing:.05em">${incidentNumber(inc)}</div></div>
     <div class="mf-row"><div class="mf-label">Date &amp; Time</div><div class="mf-val">${fmtLong(inc.occurred_at)} &nbsp;${ageTag(inc.occurred_at)}</div></div>
     ${inc.district ? `<div class="mf-row"><div class="mf-label">District</div><div class="mf-val"><span class="teal-badge">${DISTRICT_GEO.find(d => d.id === inc.district)?.label || esc(inc.district)}</span></div></div>` : ''}
+    ${zoneAdm(inc.zone) ? `<div class="mf-row"><div class="mf-label">Zone</div><div class="mf-val">${zoneTagAdm(inc.zone)}${(() => { const l = zoneLeadsAdm.find(x => x.zone === inc.zone); return l ? `<div style="font-size:.875rem;color:var(--slate);margin-top:4px">📍 Zone Lead: ${esc(l.full_name || l.email)} · ${esc(l.email)}</div>` : ''; })()}</div></div>` : ''}
     ${inc.district ? captainCardHtml(inc.district) : ''}
     <div class="mf-row"><div class="mf-label">Location</div><div class="mf-val">${esc(inc.address)}${inc.lat ? `<br><span style="font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:var(--teal)">${inc.lat.toFixed(5)}, ${inc.lng.toFixed(5)}</span> &nbsp;<a href="https://www.google.com/maps?q=&layer=c&cbll=${inc.lat},${inc.lng}" target="_blank" style="font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:var(--teal);text-decoration:none">🔭 Street View ↗</a>` : ''}</div></div>
     <div class="mf-row"><div class="mf-label">Description</div><div class="mf-val">${esc(inc.description)}</div></div>
@@ -4846,7 +4963,7 @@
             // Fetch approved applications to enrich with full profile info
             const {data: apps} = await sb
             .from('member_applications')
-            .select('id,email,full_name,phone,business_name,business_address,business_city,business_state,business_zip,district,captain_name,photo_url')
+            .select('id,email,full_name,phone,business_name,business_address,business_city,business_state,business_zip,district,zone,captain_name,photo_url')
             .eq('status', 'approved');
 
             // Build lookup map: email -> application data
@@ -4965,7 +5082,7 @@
           return m.district
             ? `<span style="font-family:'IBM Plex Mono',monospace;font-size:.8125rem;background:${c}18;border:1px solid ${c}44;border-radius:3px;padding:2px 7px;color:${c};white-space:nowrap">${dc?.label || districtLabel(m.district)}</span>`
             : na;
-        })()} 
+        })()}${zoneSelectHtml('member_applications', m.app_id, m.district, m.zone)}
       </td>
       <td style="font-size:.875rem;color:var(--slate);white-space:nowrap">
         ${
@@ -5601,6 +5718,8 @@
         </button>
       </div>
 
+      ${zonesBlockHtml(v, distColor)}
+
       <!-- Action buttons -->
       <div style="display:flex;flex-direction:column;gap:6px">
         <div style="display:flex;gap:6px">
@@ -5654,7 +5773,7 @@
         try {
             const {data, error} = await sb
             .from('admin_roles')
-            .select('id, user_id, role, email, full_name, district, created_at, last_sign_in_at')
+            .select('id, user_id, role, email, full_name, district, zone, created_at, last_sign_in_at')
             .order('created_at', {
                 ascending: true
             });
@@ -5669,17 +5788,21 @@
             const roleColors = {
                 superadmin: 'b-gold',
                 admin: 'b-teal',
-                captain: 'b-red'
+                captain: 'b-red',
+                zone_lead: 'b-gold'
             };
             const roleLabels = {
                 superadmin: '⭐ Superadmin',
                 admin: '👤 Admin',
-                captain: '👮 Captain'
+                captain: '👮 Captain',
+                zone_lead: '📍 Zone Lead'
             };
 
             tbody.innerHTML = data.map(a => {
                 const isSelf = a.email === currentUserEmail;
-                const distLabel = a.district ? (DISTRICTS.find(([v]) => v === a.district)?.[1] || a.district) : '—';
+                const distLabel = a.role === 'zone_lead' && zoneAdm(a.zone)
+                    ? `${zoneAdm(a.zone).name} · ${DISTRICTS.find(([v]) => v === a.district)?.[1] || a.district || ''}`
+                    : a.district ? (DISTRICTS.find(([v]) => v === a.district)?.[1] || a.district) : '—';
                 const lastSeen = a.last_sign_in_at ? new Date(a.last_sign_in_at).toLocaleDateString() : 'Never';
                 return `<tr>
         <td>
@@ -5693,7 +5816,7 @@
         <td style="font-family:IBM Plex Mono,monospace;font-size:.8125rem;color:var(--slate2)">${lastSeen}</td>
         <td style="white-space:nowrap;display:flex;gap:6px;align-items:center">
           <button class="btn btn-ghost" style="font-size:.8125rem;padding:3px 9px;border-color:var(--teal);color:var(--teal)" onclick="openEditAdmin('${
-                a.id}','${jsq(a.email)}','${jsq(a.full_name || '')}','${jsq(a.role)}','${jsq(a.district || '')}')">✏️ Edit</button>
+                a.id}','${jsq(a.email)}','${jsq(a.full_name || '')}','${jsq(a.role)}','${jsq(a.district || '')}','${jsq(a.zone || '')}')">✏️ Edit</button>
           ${!isSelf ? `<button class="btn btn-red" style="font-size:.8125rem;padding:3px 9px" onclick="removeAdmin('${a.id}','${jsq(a.email)}')">Remove</button>` : '<span style="font-size:.8125rem;color:var(--slate2)">—</span>'}
         </td>
       </tr>`
@@ -5709,6 +5832,7 @@
         const email = (document.getElementById('inviteEmail').value || '').trim().toLowerCase();
         const role = document.getElementById('inviteRole').value;
         const district = document.getElementById('inviteDistrict')?.value || null;
+        const zone = document.getElementById('inviteZone')?.value || null;
         const btn = document.getElementById('inviteBtn');
 
         if (!email || !email.includes('@')) {
@@ -5717,6 +5841,10 @@
         }
         if (role === 'captain' && !district) {
             showToast('⚠️', 'Please select a district for this captain.', 'err');
+            return;
+        }
+        if (role === 'zone_lead' && !zone) {
+            showToast('⚠️', 'Please select a zone for this Zone Lead.', 'err');
             return;
         }
 
@@ -5738,6 +5866,7 @@
                     email,
                     role,
                     district: role === 'captain' ? district : null,
+                    zone: role === 'zone_lead' ? zone : null,
                     redirectTo: window.location.origin + window.location.pathname
                 })
             });
@@ -5745,7 +5874,7 @@
             if (!res.ok)
                 throw new Error(result.error || `Server error (${res.status})`);
 
-            const roleLabel = role === 'superadmin' ? 'Superadmin' : role === 'captain' ? 'District Captain' : 'Admin';
+            const roleLabel = role === 'superadmin' ? 'Superadmin' : role === 'captain' ? 'District Captain' : role === 'zone_lead' ? 'Zone Lead' : 'Admin';
             showToast('✅', `Invite sent to ${email} as ${roleLabel}. They'll receive a set-password email.`);
             document.getElementById('inviteEmail').value = '';
             await loadAdmins();
@@ -5771,7 +5900,7 @@
         }
     }
 
-    function openEditAdmin(id, email, fullName, role, district) {
+    function openEditAdmin(id, email, fullName, role, district, zone) {
         document.getElementById('editAdminId').value = id;
         document.getElementById('editAdminEmail').value = email;
         document.getElementById('editAdminName').value = fullName;
@@ -5790,6 +5919,8 @@
 
         document.getElementById('editAdminRole').value = role;
         distSel.value = district || '';
+        const zSel = document.getElementById('editAdminZone');
+        if (zSel) zSel.value = zone || '';
         toggleEditAdminDistrict();
 
         document.getElementById('editAdminOverlay').style.display = 'flex';
@@ -5802,6 +5933,8 @@
     function toggleEditAdminDistrict() {
         const role = document.getElementById('editAdminRole').value;
         document.getElementById('editAdminDistrictGroup').style.display = role === 'captain' ? '' : 'none';
+        const zg = document.getElementById('editAdminZoneGroup');
+        if (zg) zg.style.display = role === 'zone_lead' ? '' : 'none';
     }
 
     async function saveEditAdmin() {
@@ -5810,6 +5943,7 @@
         const fullName = (document.getElementById('editAdminName').value || '').trim();
         const role = document.getElementById('editAdminRole').value;
         const district = document.getElementById('editAdminDistrict').value || null;
+        const zone = document.getElementById('editAdminZone')?.value || null;
         const btn = document.getElementById('editAdminSaveBtn');
 
         if (!email || !email.includes('@')) {
@@ -5820,6 +5954,10 @@
             showToast('⚠️', 'Please select a district for this captain.', 'err');
             return;
         }
+        if (role === 'zone_lead' && !zone) {
+            showToast('⚠️', 'Please select a zone for this Zone Lead.', 'err');
+            return;
+        }
 
         btn.disabled = true;
         btn.textContent = '⏳ Saving…';
@@ -5828,7 +5966,8 @@
                 email,
                 full_name: fullName || null,
                 role,
-                district: role === 'captain' ? district : null
+                district: role === 'captain' ? district : null,
+                zone: role === 'zone_lead' ? zone : null
             }).eq('id', id);
 
             if (error)
@@ -7689,7 +7828,7 @@
                   <div style="font-size:.875rem;color:var(--slate);margin-top:2px">${esc(b.city||'')}${b.zip?' '+esc(b.zip):''}</div>
                 </div>
                 <div style="font-size:.875rem;color:var(--white)">${esc(b.business_type||'—')}</div>
-                <div><span style="font-family:'IBM Plex Mono',monospace;font-size:.8125rem;background:${distColor}15;color:${distColor};border:1px solid ${distColor}33;border-radius:3px;padding:2px 6px">${esc(KIAA_DISTRICTS.find(d=>d.id===b.district)?.label||b.district||'—')}</span></div>
+                <div><span style="font-family:'IBM Plex Mono',monospace;font-size:.8125rem;background:${distColor}15;color:${distColor};border:1px solid ${distColor}33;border-radius:3px;padding:2px 6px">${esc(KIAA_DISTRICTS.find(d=>d.id===b.district)?.label||b.district||'—')}</span>${zoneSelectHtml('business_registry', b.id, b.district, b.zone)}</div>
                 <div>
                   <div style="font-size:.875rem;color:var(--white)">${esc(b.contact_name||'—')}</div>
                   <div style="font-size:.8125rem;color:var(--slate)">${b.phone?fmtPhone(b.phone):''}</div>
@@ -9423,6 +9562,7 @@
                 if (error)
                     throw error;
                 showToast('✅', 'Alert updated.');
+                const {data: _editedZone} = await sb.from('district_alerts').select('zone').eq('id', editId).maybeSingle();
 
                 // Send district alert email (edited alert)
                 try {
@@ -9431,6 +9571,7 @@
                         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                         body: JSON.stringify({
                             district:     captainDistrict,
+                            zone:         _editedZone?.zone || null,
                             message:      msg,
                             alert_type:   alertType,
                             sent_by_name: currentUserName,
@@ -9443,6 +9584,7 @@
             } else {
                 const {error} = await sb.from('district_alerts').insert({
                     district: captainDistrict,
+                    zone: document.getElementById('captainAlertZone')?.value || null,
                     message: msg,
                     alert_type: alertType,
                     media_url: mediaUrl,
@@ -9461,6 +9603,7 @@
                         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                         body: JSON.stringify({
                             district:     captainDistrict,
+                            zone:         document.getElementById('captainAlertZone')?.value || null,
                             message:      msg,
                             alert_type:   alertType,
                             sent_by_name: currentUserName,
@@ -9624,6 +9767,7 @@
                 if (error)
                     throw error;
                 showToast('✅', 'Alert updated.');
+                const {data: _editedZone} = await sb.from('district_alerts').select('zone').eq('id', editId).maybeSingle();
 
                 // Send district alert email (edited alert)
                 try {
@@ -9632,6 +9776,7 @@
                         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${adminToken}` },
                         body: JSON.stringify({
                             district:     district,
+                            zone:         _editedZone?.zone || null,
                             message:      msg,
                             alert_type:   alertType,
                             sent_by_name: currentUserName,
@@ -9644,6 +9789,7 @@
             } else {
                 const {error} = await sb.from('district_alerts').insert({
                     district,
+                    zone: document.getElementById('adminAlertZone')?.value || null,
                     message: msg,
                     alert_type: alertType,
                     media_url: mediaUrl,
@@ -9662,6 +9808,7 @@
                         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${adminToken}` },
                         body: JSON.stringify({
                             district:     district,
+                            zone:         document.getElementById('adminAlertZone')?.value || null,
                             message:      msg,
                             alert_type:   alertType,
                             sent_by_name: currentUserName,

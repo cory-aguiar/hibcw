@@ -31,6 +31,7 @@ type Staff = {
   email: string;
   role: string;            // superadmin | admin | captain
   district: string | null; // set for captains
+  zone: string | null;     // set for Zone Leads
 };
 
 type Result = { staff: Staff; denied?: undefined } | { staff?: undefined; denied: Response };
@@ -60,7 +61,7 @@ async function requireStaff(
 
   const { data: role, error: roleErr } = await admin
     .from("admin_roles")
-    .select("email, role, district")
+    .select("email, role, district, zone")
     .eq("user_id", userData.user.id)
     .maybeSingle();
   if (roleErr) return deny(500, "Could not check staff access");
@@ -72,6 +73,7 @@ async function requireStaff(
       email: role.email,
       role: role.role,
       district: role.district ?? null,
+      zone: role.zone ?? null,
     },
   };
 }
@@ -315,6 +317,7 @@ async function hibcwRecord(
   });
   const url = Deno.env.get("SUPABASE_URL");
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (staff.role === "zone_lead") return deny(403, "Approvals are handled by the District Captain.");
   if (!url || !key) return deny(500, "Server configuration missing");
   const db = createClient(url, key, { auth: { persistSession: false } });
   const pattern = String(email).trim().replace(/[\\%_]/g, (m) => "\\" + m);

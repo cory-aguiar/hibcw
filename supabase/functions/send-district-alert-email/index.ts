@@ -70,6 +70,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   let body: {
     district: string;
+    zone?: string | null;      // set for a zone-only alert
     message: string;
     alert_type?: string;
     sent_by_name?: string;
@@ -85,6 +86,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   const { district, message, alert_type = "incident", sent_by_name, is_edited = false } = body;
+  const zone = body.zone ? String(body.zone) : null;
 
   if (!district || !message) {
     return new Response(JSON.stringify({ error: "district and message are required" }), {
@@ -92,6 +94,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
     });
   }
 
+  // Zone Leads may only alert their own zone.
+  if (access.staff.role === "zone_lead" && (!zone || zone !== access.staff.zone)) {
+    return new Response(JSON.stringify({ error: "Zone Leads can only send alerts to their own zone." }), {
+      status: 403, headers: { ...CORS, "Content-Type": "application/json" },
+    });
+  }
   // Captains may only alert their own district; admins may alert any.
   if (access.staff.role === "captain" && access.staff.district !== district) {
     return new Response(JSON.stringify({ error: "Captains can only send alerts to their own district." }), {
@@ -114,12 +122,26 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // Using the JS client avoids PostgREST query string encoding pitfalls
   const sbAdmin = createClient(supabaseUrl, serviceRoleKey);
 
-  const { data: membersData, error: membersError } = await sbAdmin
+  // A zone alert: the zone must exist and sit in this district
+  let zoneName: string | null = null;
+  if (zone) {
+    const { data: z } = await sbAdmin.from("hibcw_zones").select("name, district").eq("id", zone).maybeSingle();
+    if (!z || z.district !== district) {
+      return new Response(JSON.stringify({ error: "That zone isn't in this district." }), {
+        status: 400, headers: { ...CORS, "Content-Type": "application/json" },
+      });
+    }
+    zoneName = z.name;
+  }
+
+  let membersQuery = sbAdmin
     .from("member_applications")
     .select("email, full_name")
     .eq("status", "approved")
     .eq("district", district)
     .not("email", "is", null);
+  if (zone) membersQuery = membersQuery.eq("zone", zone);   // zone alert: only members in the zone
+  const { data: membersData, error: membersError } = await membersQuery;
 
   if (membersError) {
     console.error("Failed to fetch members:", membersError.message);
@@ -144,6 +166,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   const admins: { email: string; full_name: string | null }[] = adminsData ?? [];
+
+  // Zone alerts also go to the District Captain(s) and the zone's Lead(s)
+  if (zone) {
+    const { data: leaders } = await sbAdmin
+      .from("admin_roles")
+      .select("email, full_name, role, district, zone")
+      .or(`and(role.eq.captain,district.eq.${district}),and(role.eq.zone_lead,zone.eq.${zone})`);
+    for (const l of leaders ?? []) if (l.email) admins.push({ email: l.email, full_name: l.full_name });
+  }
 
   // ── Deduplicate recipients (admins who are also district members) ─────────
   const seen = new Set<string>();
@@ -171,7 +202,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   // ── Build email content ───────────────────────────────────────────────────
-  const districtLabel = DISTRICT_LABELS[district] ?? district;
+  const districtLabel = zoneName
+    ? `${zoneName} · ${DISTRICT_LABELS[district] ?? district}`
+    : (DISTRICT_LABELS[district] ?? district);
   const meta          = ALERT_META[alert_type] ?? ALERT_META["incident"];
   const sentDate      = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
   const sentTime      = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short" });

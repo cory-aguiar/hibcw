@@ -32,7 +32,7 @@
       ]
     },
     {
-      "source": "/(admin|admin-mobile|handbook-admin|handbook-captain|captain-quickref|hibcw-breakroom-flyer|packet-print|packet-certificate|packet-window-badge)(.*)",
+      "source": "/(admin|admin-mobile|handbook-admin|handbook-captain|captain-quickref|zone|zone-lead-quickref|hibcw-breakroom-flyer|packet-print|packet-certificate|packet-window-badge)(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -87,6 +87,11 @@
     },
     {
       "source": "/vercel.json",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/ZONES-UPDATE.md",
       "destination": "/",
       "permanent": false
     }

@@ -410,6 +410,7 @@ async function hibcwRecord(
   });
   const url = Deno.env.get("SUPABASE_URL");
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (staff.role === "zone_lead") return deny(403, "Approvals are handled by the District Captain.");
   if (!url || !key) return deny(500, "Server configuration missing");
   const db = createClient(url, key, { auth: { persistSession: false } });
   const pattern = String(email).trim().replace(/[\\%_]/g, (m) => "\\" + m);

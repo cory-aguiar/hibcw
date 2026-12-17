@@ -34,14 +34,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (access.denied) return access.denied;
   if (access.staff.role !== "superadmin") return reply(403, { error: "Only a superadmin can invite staff." });
 
-  let body: { email?: string; role?: string; district?: string | null; redirectTo?: string };
+  let body: { email?: string; role?: string; district?: string | null; zone?: string | null; redirectTo?: string };
   try { body = await req.json(); } catch { return reply(400, { error: "Invalid JSON body" }); }
 
   const email = String(body.email ?? "").trim().toLowerCase();
   const role = String(body.role ?? "");
   const district = role === "captain" ? String(body.district ?? "") : null;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply(400, { error: "Enter a valid email address." });
-  if (!["superadmin", "admin", "captain"].includes(role)) return reply(400, { error: "Invalid role." });
+  if (!["superadmin", "admin", "captain", "zone_lead"].includes(role)) return reply(400, { error: "Invalid role." });
   if (role === "captain" && !DISTRICTS.includes(district!)) return reply(400, { error: "Choose a district for this captain." });
 
   // Only send people back to HIBCW's own site
@@ -55,9 +55,17 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
                           { auth: { persistSession: false } });
 
+  // Zone Leads: the zone must exist (its district is filled in by the database)
+  let zone: string | null = null;
+  if (role === "zone_lead") {
+    zone = String(body.zone ?? "");
+    const { data: z } = await db.from("hibcw_zones").select("id").eq("id", zone).maybeSingle();
+    if (!z) return reply(400, { error: "Choose a zone for this Zone Lead." });
+  }
+
   // 1. Role record first, so the new login is linked to it automatically
   const { error: roleErr } = await db.from("admin_roles")
-    .upsert({ email, role, district }, { onConflict: "email" });
+    .upsert({ email, role, district, zone }, { onConflict: "email" });
   if (roleErr) return reply(500, { error: "Could not save the role: " + roleErr.message });
 
   // 2. Invite email (new person) …

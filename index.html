@@ -1506,6 +1506,7 @@ function addMarker(inc) {
     .bindPopup(`
       <div class="pu-type" style="color:${inc.type_color==='red'?'#e8415a':inc.type_color==='gold'?'#f5a623':'#00c9a7'}">${inc.type.toUpperCase()}${inc.is_verified_member?' <span style="font-size:0.875rem;background:rgba(var(--teal-rgb),.15);border:1px solid rgba(var(--teal-rgb),.3);border-radius:3px;padding:1px 5px;color:var(--teal);font-family:var(--font-body)">✅ Member</span>':''}</div>
       <div class="pu-addr">📍 ${inc.address}</div>
+      ${zoneById(inc.zone) ? `<div class="pu-time">${zoneTagHtml(inc.zone)}</div>` : ''}
       <div class="pu-time">${fmt(inc.occurred_at)}</div>
       <button class="pu-btn" onclick="openModal('${inc.id}')">View Details</button>
     `);
@@ -1873,9 +1874,76 @@ function renderCaptainGrid(highlightDistrict) {
   }).join('');
 }
 
+/* ════════════════════════════════════════════════════
+   ZONES — areas inside a district (Downtown Hilo, Kanoelehua, …)
+════════════════════════════════════════════════════ */
+let zonesData = [];       // [{id, name, district, color, ring:[[lng,lat],…]}]
+let zoneLeadsData = [];   // [{zone, full_name, email}]
+(function () {
+  const st = document.createElement('style');
+  st.textContent = `.zone-tag{display:inline-block;font-family:var(--font-body);font-size:0.875rem;border:1px dashed;border-radius:3px;padding:1px 6px;white-space:nowrap}
+.leaflet-tooltip.zone-map-label{background:transparent;border:0;box-shadow:none;padding:0}
+.leaflet-tooltip.zone-map-label::before{display:none}
+.zone-map-label span{color:#fff;font-family:var(--font-body);font-weight:700;font-size:12px;padding:3px 8px;border-radius:4px;white-space:nowrap}`;
+  document.head.appendChild(st);
+})();
+function zoneById(id) { return id ? zonesData.find(z => z.id === id) : null; }
+function zoneTagHtml(id) {
+  const z = zoneById(id); if (!z) return '';
+  return `<span class="zone-tag" style="color:${z.color};border-color:${z.color}99;background:${z.color}1a">◇ ${z.name}</span>`;
+}
+function zoneLeadCardHtml(id) {
+  const z = zoneById(id); if (!z) return '';
+  const lead = zoneLeadsData.find(l => l.zone === id); if (!lead) return '';
+  const initials = (lead.full_name || '?').split(' ').map(w => w[0] || '').join('').slice(0, 2).toUpperCase();
+  return `<div class="mf-row" style="background:${z.color}0d;border:1px dashed ${z.color}66;border-radius:6px;padding:10px 12px;">
+    <div class="mf-label" style="color:${z.color};margin-bottom:8px">📍 Zone Lead · ${z.name}</div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <div style="width:42px;height:42px;border-radius:50%;flex-shrink:0;background:${z.color}22;border:2px solid ${z.color}55;display:flex;align-items:center;justify-content:center;font-weight:700;color:${z.color}">${initials}</div>
+      <div style="min-width:0">
+        <div style="font-weight:600;font-size:1.0625rem;color:var(--white)">${lead.full_name || 'Zone Lead'}</div>
+        ${lead.email ? `<div style="font-size:0.875rem;margin-top:3px"><a href="mailto:${lead.email}" style="color:var(--slate);text-decoration:none">${lead.email}</a></div>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+async function loadZones() {
+  if (!sb) return;
+  try {
+    const [zr, lr] = await Promise.all([
+      sb.from('hibcw_zones').select('id,name,district,color,ring').eq('active', true),
+      sb.from('public_zone_leads').select('zone,full_name,email'),
+    ]);
+    zonesData = (zr.data || []).map(cleanRow).filter(z => Array.isArray(z.ring) && z.ring.length >= 3 && /^#[0-9a-f]{6}$/i.test(z.color));
+    zoneLeadsData = (lr.data || []).map(cleanRow);
+  } catch (e) { zonesData = []; zoneLeadsData = []; return; }
+  const group = L.layerGroup().addTo(map);
+  zonesData.forEach(z => {
+    const poly = L.polygon(z.ring.map(p => [p[1], p[0]]), { color: z.color, weight: 2, dashArray: '6 6', fillColor: z.color, fillOpacity: .08, interactive: false }).addTo(group);
+    z._bounds = poly.getBounds();
+    z._label = L.tooltip({ permanent: true, direction: 'center', className: 'zone-map-label', interactive: false })
+      .setContent(`<span style="background:${z.color}">${z.name}</span>`).setLatLng(z._bounds.getCenter());
+  });
+  const labels = () => zonesData.forEach(z => map.getZoom() >= 14 ? z._label.addTo(map) : z._label.remove());
+  map.on('zoomend', labels); labels();
+  fillZoneFilters();
+}
+
+function fillZoneFilters() {
+  if (!zonesData.length || document.getElementById('zfilt')) return;
+  const sel = document.createElement('select');
+  sel.className = 'filt'; sel.id = 'zfilt'; sel.setAttribute('aria-label', 'Area');
+  sel.innerHTML = '<option value="">All Areas</option>' + zonesData.map(z => `<option value="${z.id}">${z.name}</option>`).join('');
+  sel.addEventListener('change', () => {
+    renderList(document.querySelector('.srch').value, document.getElementById('filt').value);
+    const z = zoneById(sel.value); if (z) map.fitBounds(z._bounds.pad(.3));
+  });
+  document.getElementById('filt').after(sel);
+}
+
 async function loadIncidents() {
   if (!sb) return;
-  const {data,error} = await sb.from('incidents').select('id,created_at,type,type_color,occurred_at,address,description,police_report,suspect_height,suspect_build,suspect_age,suspect_gender,suspect_race,suspect_clothing,suspect_other,vehicle_make,vehicle_model,vehicle_color,vehicle_year,vehicle_plate,vehicle_notes,lat,lng,status,is_recurring,is_verified_member,district,incident_media(*)').eq('status','active').order('occurred_at',{ascending:false});
+  const {data,error} = await sb.from('incidents').select('id,created_at,type,type_color,occurred_at,address,description,police_report,suspect_height,suspect_build,suspect_age,suspect_gender,suspect_race,suspect_clothing,suspect_other,vehicle_make,vehicle_model,vehicle_color,vehicle_year,vehicle_plate,vehicle_notes,lat,lng,status,is_recurring,is_verified_member,district,zone,incident_media(*)').eq('status','active').order('occurred_at',{ascending:false});
   if (error) { console.error(error); return; }
   incidents = (data || []).map(cleanRow);
   incidents.forEach(addMarker);
@@ -1892,7 +1960,8 @@ function renderList(q='', filter='') {
   let rows = incidents.filter(i => {
     const mq = !q || [i.type,i.address,i.description].join(' ').toLowerCase().includes(q.toLowerCase());
     const mf = !filter || i.type===filter;
-    return mq && mf;
+    const zf = document.getElementById('zfilt')?.value || '';
+    return mq && mf && (!zf || i.zone===zf);
   });
 
   if (!incidents.length) {
@@ -1924,6 +1993,7 @@ function renderList(q='', filter='') {
         ${inc.lat?`<span class="meta-tag">📍 Pinned</span>`:''}
         ${inc.is_recurring?`<span class="recurring-flag">🔁 Recurring</span>`:''}
         ${inc.is_verified_member?`<span class="verified-badge">✅ KIAA Member</span>`:''}
+        ${zoneTagHtml(inc.zone)}
       </div>`;
     d.onclick=()=>{ openModal(inc.id); hlCard(inc.id); if(inc.lat) map.flyTo([inc.lat,inc.lng],16,{duration:.8}); };
     el.appendChild(d);
@@ -1976,7 +2046,9 @@ function openModal(id) {
     <div class="mf-row"><div class="mf-label">Incident #</div><div class="mf-val" style="font-family:var(--font-body);font-size:1rem;color:var(--teal);letter-spacing:.01em">${incidentNumber(inc)}</div></div>
     <div class="mf-row"><div class="mf-label">Date &amp; Time</div><div class="mf-val">${fmtLong(inc.occurred_at)} &nbsp;${ageTag(inc.occurred_at)}</div></div>
     <div class="mf-row"><div class="mf-label">Location</div><div class="mf-val">${inc.address}${inc.lat?`<br><span style="font-family:var(--font-body);font-size:0.875rem;color:var(--teal)">GPS ${inc.lat.toFixed(5)}, ${inc.lng.toFixed(5)}</span> &nbsp;<a href="https://www.google.com/maps?q=&layer=c&cbll=${inc.lat},${inc.lng}" target="_blank" style="font-family:var(--font-body);font-size:0.875rem;color:var(--teal);text-decoration:none">🔭 Street View</a>`:''}</div></div>
+    ${zoneById(inc.zone) ? `<div class="mf-row"><div class="mf-label">Zone</div><div class="mf-val">${zoneTagHtml(inc.zone)}</div></div>` : ''}
     ${inc.district ? publicCaptainCardHtml(inc.district) : ''}
+    ${inc.zone ? zoneLeadCardHtml(inc.zone) : ''}
     <div class="mf-row"><div class="mf-label">Description</div><div class="mf-val">${inc.description}</div></div>
     ${inc.is_recurring?`<div class="mf-row"><span class="recurring-flag">🔁 Reported as Recurring Incident</span></div>`:''}
     ${inc.is_verified_member?`<div class="mf-row"><span class="verified-badge" style="font-size:0.9375rem;padding:3px 10px">✅ Submitted by a Verified KIAA Member</span></div>`:''}
@@ -2311,6 +2383,7 @@ function clearMapFilter() {
   const now=new Date(), off=now.getTimezoneOffset()*60000;
   document.getElementById('fTime').value=new Date(now-off).toISOString().slice(0,16);
   if (!initSB()) return;
+  await loadZones();
   await loadIncidents();
   await loadCaptains();
   await loadDistrictAlerts();
@@ -2320,7 +2393,7 @@ function clearMapFilter() {
     // The live feed only says WHAT changed (an id); details are fetched with normal public access.
     if (p.new.kind === 'alert') { await loadDistrictAlerts(); return; }
     if (p.new.kind !== 'incident') return;
-    const {data: raw} = await sb.from('incidents').select('id,created_at,type,type_color,occurred_at,address,description,police_report,suspect_height,suspect_build,suspect_age,suspect_gender,suspect_race,suspect_clothing,suspect_other,vehicle_make,vehicle_model,vehicle_color,vehicle_year,vehicle_plate,vehicle_notes,lat,lng,status,is_recurring,is_verified_member,district,incident_media(*)').eq('id',p.new.ref_id).maybeSingle();
+    const {data: raw} = await sb.from('incidents').select('id,created_at,type,type_color,occurred_at,address,description,police_report,suspect_height,suspect_build,suspect_age,suspect_gender,suspect_race,suspect_clothing,suspect_other,vehicle_make,vehicle_model,vehicle_color,vehicle_year,vehicle_plate,vehicle_notes,lat,lng,status,is_recurring,is_verified_member,district,zone,incident_media(*)').eq('id',p.new.ref_id).maybeSingle();
     const data = raw ? cleanRow(raw) : null;
     if (data && !incidents.find(i=>i.id===data.id)) {
       incidents.unshift(data);
@@ -2355,7 +2428,7 @@ async function loadDistrictAlerts() {
   try {
     const { data, error } = await sb
       .from('district_alerts')
-      .select('id,created_at,district,message,sent_by_name,media_url,media_type,updated_at,is_edited,alert_type,archived_at')
+      .select('id,created_at,district,zone,message,sent_by_name,media_url,media_type,updated_at,is_edited,alert_type,archived_at')
       .is('archived_at', null)
       .order('created_at', { ascending: false })
       .limit(20);
@@ -2392,6 +2465,7 @@ function renderAlertFeed(alerts) {
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
         <span style="font-family:var(--font-body);font-size:0.875rem;letter-spacing:.01em;border-radius:3px;padding:1px 6px;background:${tm.color}18;color:${tm.color};border:1px solid ${tm.color}44;white-space:nowrap">${tm.icon} ${tm.label}</span>
         <span style="font-family:var(--font-body);font-size:0.875rem;letter-spacing:.01em;border-radius:3px;padding:1px 6px;display:inline-block;background:${color}18;color:${color};border:1px solid ${color}44">${escHtml(label)}</span>
+        ${a.zone ? zoneTagHtml(escHtml(a.zone)) : ''}
       </div>
       <div style="font-size:1rem;line-height:1.55;color:var(--white);margin-bottom:5px">${escHtml(a.message)}</div>
       ${mediaHtml}

@@ -2435,6 +2435,7 @@
             return;
         }
         currentRole = roleData.role;
+        if (currentRole === 'zone_lead') { location.replace('zone.html'); return; }   // Zone Leads have their own page
         currentUserEmail = session.user.email;
         currentUserName = roleData.full_name || session.user.email;
         captainDistrict = roleData.district || null;
@@ -2511,9 +2512,50 @@
             ap.innerHTML = alertTypePicker('adminAlertType');
         startRealtime();
     }
+    /* ── ZONES (areas inside a district) ── */
+    let zonesAdm = [], zonesLoaded = false;
+    function zoneAdm(id) { return id ? zonesAdm.find(z => z.id === id) : null; }
+    function zoneTagAdm(id) {
+        const z = zoneAdm(id); if (!z) return '';
+        return `<span style="display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:${z.color};border:1px dashed ${z.color}99;background:${z.color}1a;border-radius:3px;padding:0 6px;margin-top:2px">◇ ${esc(z.name)}</span>`;
+    }
+    function fillZoneSelect(sel, district, allLabel) {
+        if (!sel) return;
+        const zs = zonesAdm.filter(z => z.district === district && z.active !== false);
+        sel.innerHTML = '';
+        const all = document.createElement('option'); all.value = ''; all.textContent = allLabel; sel.appendChild(all);
+        zs.forEach(z => { const o = document.createElement('option'); o.value = z.id; o.textContent = `${z.name} only`; sel.appendChild(o); });
+        const wrap = sel.closest('[data-zone-wrap]');
+        if (wrap) wrap.style.display = zs.length ? '' : 'none';
+    }
+    async function loadZonesAdm() {
+        try {
+            const {data} = await sb.from('hibcw_zones').select('id,name,district,color,active').order('name');
+            zonesAdm = (data || []).filter(z => /^#[0-9a-f]{6}$/i.test(z.color));
+        } catch (e) { zonesAdm = []; }
+        const msg = document.getElementById('captainAlertMsg');
+        if (msg && !document.getElementById('captainAlertZone')) {
+            const w = document.createElement('div');
+            w.dataset.zoneWrap = '1'; w.style.cssText = 'margin-bottom:8px;display:none';
+            w.innerHTML = `<label for="captainAlertZone" style="display:block;font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:var(--slate);margin-bottom:4px">SEND TO</label><select id="captainAlertZone" class="flt" style="width:100%"></select>`;
+            msg.before(w);
+        }
+        fillZoneSelect(document.getElementById('captainAlertZone'), captainDistrict, 'Everyone in my district');
+        const ds = document.getElementById('adminAlertDistrict');
+        if (ds && !document.getElementById('adminAlertZone')) {
+            const w = document.createElement('div');
+            w.dataset.zoneWrap = '1'; w.style.cssText = 'margin:8px 0;display:none';
+            w.innerHTML = `<label for="adminAlertZone" style="display:block;font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:var(--slate);margin-bottom:4px">SEND TO</label><select id="adminAlertZone" class="flt" style="width:100%"></select>`;
+            ds.after(w);
+            ds.addEventListener('change', () => fillZoneSelect(document.getElementById('adminAlertZone'), ds.value, 'Everyone in this district'));
+        }
+        if (ds) fillZoneSelect(document.getElementById('adminAlertZone'), ds.value, 'Everyone in this district');
+    }
+
     async function loadAll() {
         if (!sb)
             return;
+        if (!zonesLoaded) { zonesLoaded = true; await loadZonesAdm(); }
         const {data, error} = await sb.from('incidents').select('*,incident_media(*)').order('occurred_at', {
             ascending: false
         });
@@ -2633,7 +2675,7 @@
 
         esc(inc.type)}</div>
         <div style=\"font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:var(--slate);letter-spacing:.04em;margin-bottom:2px\">${incidentNumber(inc)}</div>
-        <div class="inc-addr"><span class="addr-line">${esc(inc.address)}</span>${inc.district ? `<span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:${DISTRICT_COLORS[inc.district] || 'var(--teal)'};letter-spacing:.03em;margin-top:1px">${districtLabel(inc.district)}</span>` : ''}</div>
+        <div class="inc-addr"><span class="addr-line">${esc(inc.address)}</span>${inc.district ? `<span style="display:block;font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:${DISTRICT_COLORS[inc.district] || 'var(--teal)'};letter-spacing:.03em;margin-top:1px">${districtLabel(inc.district)}</span>` : ''}${inc.zone ? zoneTagAdm(inc.zone) : ''}</div>
         <div class="inc-meta">
           <span class="badge ${
 
@@ -2729,6 +2771,7 @@
     <div class="mf-row"><div class="mf-label">Incident #</div><div class="mf-val" style="font-family:'IBM Plex Mono',monospace;font-size:.875rem;color:var(--teal);letter-spacing:.05em">${incidentNumber(inc)}</div></div>
     <div class="mf-row"><div class="mf-label">Date &amp; Time</div><div class="mf-val">${fmtLong(inc.occurred_at)} &nbsp;${ageTag(inc.occurred_at)}</div></div>
     ${inc.district ? `<div class="mf-row"><div class="mf-label">District</div><div class="mf-val">${esc(districtLabel(inc.district))}</div></div>` : ''}
+    ${zoneAdm(inc.zone) ? `<div class="mf-row"><div class="mf-label">Zone</div><div class="mf-val">${zoneTagAdm(inc.zone)}</div></div>` : ''}
     ${captainHtml}
     <div class="mf-row"><div class="mf-label">Location</div><div class="mf-val">${esc(inc.address)}${inc.lat ? `<br><a href="https://www.google.com/maps?q=${inc.lat},${inc.lng}" target="_blank" style="font-family:'IBM Plex Mono',monospace;font-size:.8125rem;color:var(--teal);text-decoration:none">📍 Open in Maps ↗</a>` : ''}</div></div>
     <div class="mf-row"><div class="mf-label">Description</div><div class="mf-val">${esc(inc.description)}</div></div>
@@ -4962,6 +5005,7 @@
                 if (error)
                     throw error;
                 showToast('✅', 'Alert updated.');
+                const {data: _editedZone} = await sb.from('district_alerts').select('zone').eq('id', editId).maybeSingle();
                 // Send district alert email (edited)
                 try {
                     const emailRes = await fetch(`${SUPABASE_URL}/functions/v1/send-district-alert-email`, {
@@ -4972,6 +5016,7 @@
                         },
                         body: JSON.stringify({
                             district: captainDistrict,
+                            zone: _editedZone?.zone || null,
                             message: msg,
                             alert_type: alertType,
                             sent_by_name: currentUserName,
@@ -4985,6 +5030,7 @@
             } else {
                 const {error} = await sb.from('district_alerts').insert({
                     district: captainDistrict,
+                    zone: document.getElementById('captainAlertZone')?.value || null,
                     message: msg,
                     alert_type: alertType,
                     media_url: mediaUrl,
@@ -5005,6 +5051,7 @@
                         },
                         body: JSON.stringify({
                             district: captainDistrict,
+                            zone: document.getElementById('captainAlertZone')?.value || null,
                             message: msg,
                             alert_type: alertType,
                             sent_by_name: currentUserName,
@@ -5176,6 +5223,7 @@
                 if (error)
                     throw error;
                 showToast('✅', 'Alert updated.');
+                const {data: _editedZone} = await sb.from('district_alerts').select('zone').eq('id', editId).maybeSingle();
                 // Send district alert email (edited)
                 try {
                     const emailRes = await fetch(`${SUPABASE_URL}/functions/v1/send-district-alert-email`, {
@@ -5186,6 +5234,7 @@
                         },
                         body: JSON.stringify({
                             district,
+                            zone: _editedZone?.zone || null,
                             message: msg,
                             alert_type: alertType,
                             sent_by_name: currentUserName,
@@ -5199,6 +5248,7 @@
             } else {
                 const {error} = await sb.from('district_alerts').insert({
                     district,
+                    zone: document.getElementById('adminAlertZone')?.value || null,
                     message: msg,
                     alert_type: alertType,
                     media_url: mediaUrl,
@@ -5219,6 +5269,7 @@
                         },
                         body: JSON.stringify({
                             district,
+                            zone: document.getElementById('adminAlertZone')?.value || null,
                             message: msg,
                             alert_type: alertType,
                             sent_by_name: currentUserName,
@@ -6392,7 +6443,8 @@
         if (currentRole === 'captain' && df)
             df.style.display = 'none';
 
-        document.getElementById('mobRegistryList').innerHTML = '<div style="color:var(--slate2);font-size:.875rem;padding:8px 0">Loading…</div>';
+        const _regEl = document.getElementById('mobRegistryList');
+        if (_regEl) _regEl.innerHTML = '<div style="color:var(--slate2);font-size:.875rem;padding:8px 0">Loading…</div>';
         try {
             let query = sb.from('business_registry').select('*').order('submitted_at', {
                 ascending: false
@@ -6415,7 +6467,8 @@
             if (currentScreen === 'districts')
                 renderDistOverview();
         } catch (e) {
-            document.getElementById('mobRegistryList').innerHTML = `<div style="color:var(--red);font-size:.875rem">${esc(e.message)}</div>`;
+            const _regErr = document.getElementById('mobRegistryList');
+            if (_regErr) _regErr.innerHTML = `<div style="color:var(--red);font-size:.875rem">${esc(e.message)}</div>`;
         }
     }
 

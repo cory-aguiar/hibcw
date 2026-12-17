@@ -16,6 +16,7 @@ export type Staff = {
   email: string;
   role: string;            // superadmin | admin | captain
   district: string | null; // set for captains
+  zone: string | null;     // set for Zone Leads
 };
 
 type Result = { staff: Staff; denied?: undefined } | { staff?: undefined; denied: Response };
@@ -45,7 +46,7 @@ export async function requireStaff(
 
   const { data: role, error: roleErr } = await admin
     .from("admin_roles")
-    .select("email, role, district")
+    .select("email, role, district, zone")
     .eq("user_id", userData.user.id)
     .maybeSingle();
   if (roleErr) return deny(500, "Could not check staff access");
@@ -57,6 +58,7 @@ export async function requireStaff(
       email: role.email,
       role: role.role,
       district: role.district ?? null,
+      zone: role.zone ?? null,
     },
   };
 }

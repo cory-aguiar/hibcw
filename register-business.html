@@ -230,6 +230,13 @@
             </select>
         </div>
 
+        <!-- Zone (area inside the district): shown only when the district has zones -->
+            <div class="fld" id="zoneWrap" style="display:none">
+                <label for="zoneSel">Business Area <span style="font-weight:300;text-transform:none;letter-spacing:0;font-family:var(--font-body);color:var(--slate)">(optional)</span></label>
+                <select id="zoneSel" style="width:100%"><option value="">Not in a listed area</option></select>
+                <div id="zoneHint" style="font-size:0.9375rem;color:var(--slate);margin-top:6px;line-height:1.45">Some districts have zones, like Downtown Hilo, with their own Zone Lead and zone alerts.</div>
+            </div>
+
         <!-- Mailing Address -->
         <div class="sec-label" style="margin-top:28px">Mailing Address</div>
 
@@ -390,6 +397,43 @@
 <script>
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+// ── Zones: areas inside a district (Downtown Hilo, Kanoelehua, …) ──────────
+let FORM_ZONES = [];
+let FORM_LL = null;   // [lat, lng] from the address lookup, when found
+(async function loadFormZones() {
+    try {
+        const client = (typeof sb !== 'undefined' && sb) ? sb : null;
+        if (!client) return;
+        const { data } = await client.from('hibcw_zones').select('id,name,district,ring').eq('active', true);
+        FORM_ZONES = (data || []).filter(z => Array.isArray(z.ring) && z.ring.length >= 3);
+    } catch (e) { FORM_ZONES = []; }
+})();
+function formPointInZone(lat, lng, ring) {
+    let c = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+        if ((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+}
+function updateZoneChoices(district) {
+    const wrap = document.getElementById('zoneWrap'), sel = document.getElementById('zoneSel');
+    if (!wrap || !sel) return;
+    const zones = FORM_ZONES.filter(z => z.district === district);
+    const keep = sel.value;
+    sel.innerHTML = '';
+    const none = document.createElement('option'); none.value = ''; none.textContent = 'Not in a listed area'; sel.appendChild(none);
+    zones.forEach(z => { const o = document.createElement('option'); o.value = z.id; o.textContent = z.name; sel.appendChild(o); });
+    wrap.style.display = zones.length ? 'block' : 'none';
+    let picked = zones.some(z => z.id === keep) ? keep : '';
+    const hint = document.getElementById('zoneHint');
+    if (FORM_LL) {
+        const hit = zones.find(z => formPointInZone(FORM_LL[0], FORM_LL[1], z.ring));
+        if (hit) { picked = hit.id; if (hint) hint.textContent = '✓ Detected from your address. Change it if that isn\u2019t right.'; }
+    }
+    sel.value = picked;
+}
+
 const DISTRICTS = [
     ['hamakua','District 1 — Hāmākua'],
     ['north-hilo','District 2 — North Hilo'],
@@ -477,6 +521,7 @@ async function geocodeAddress() {
         if (!data.length) return;
         const lat = parseFloat(data[0].lat);
         const lng = parseFloat(data[0].lon);
+        FORM_LL = [lat, lng];
         const district = await detectDistrictFromCoords(lat, lng);
         if (district) {
             // GPS result is authoritative — always overrides ZIP map
@@ -571,6 +616,7 @@ function showDistrictPreview(districtId) {
     document.getElementById('districtDisplayWrap').style.display = 'block';
     document.getElementById('districtFallbackWrap').style.display = 'none';
     document.getElementById('districtDisplayText').textContent = label;
+    updateZoneChoices(districtId);
     if (captainName) {
         document.getElementById('captainPreview').textContent = '👮 District Captain: ' + captainName;
     }
@@ -583,6 +629,7 @@ function showDistrictFallback() {
 
 function onManualDistrictSelect(val) {
     detectedDistrict = val;
+    updateZoneChoices(val);
     if (val) lookupCaptain(val);
 }
 
@@ -691,6 +738,7 @@ async function submitRegistration() {
         notes:            bNotes || null,
         district:         detectedDistrict || document.getElementById('bDistrictFallback')?.value || null,
         captain_name:     captainName || null,
+        zone:             document.getElementById('zoneSel')?.value || null,
         status:           'pending',
         submitted_at:     new Date().toISOString(),
     };
