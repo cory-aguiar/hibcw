@@ -269,7 +269,11 @@ body.light .hb-cover-sub { color: var(--slate); }
       </li>
       <li><a href="#s5">5. Member Management</a></li>
       <li><a href="#s6">6. Application Management</a></li>
-      <li><a href="#s7">7. Districts &amp; Captains</a></li>
+      <li><a href="#s7">7. Districts &amp; Captains</a>
+        <ul class="hb-toc-sub">
+          <li><a href="#s7-6">7.6 Zones &amp; Zone Leads</a></li>
+        </ul>
+      </li>
       <li><a href="#s8">8. District Alerts</a>
         <ul class="hb-toc-sub">
           <li><a href="#s8">8.1 Alert Types</a></li>
@@ -326,6 +330,7 @@ body.light .hb-cover-sub { color: var(--slate); }
       </table>
     </div>
     <div class="hb-callout tip"><div class="hb-callout-label">💡 Key Distinction</div><p>Admins and Superadmins have near-identical access to day-to-day operations. The only actions exclusive to Superadmins are those that affect admin accounts themselves — inviting new users, removing accounts, and changing roles. This ensures the admin roster can only be managed by the most trusted users.</p></div>
+    <div class="hb-callout info"><div class="hb-callout-label">👮 Captains &amp; 📍 Zone Leads</div><p><strong>District Captains</strong> manage one district (see the District Captain's Handbook). <strong>Zone Leads</strong> help a Captain watch one zone inside a district. They sign in to their own page (zone.html), not the admin panel, and see only their zone. See Section 7.6.</p></div>
   </div>
 
   <!-- SECTION 2 -->
@@ -336,6 +341,7 @@ body.light .hb-cover-sub { color: var(--slate); }
       <li>Enter your email address and password and click "Sign In →"</li>
       <li>If you've forgotten your password, click "Forgot password?" to receive a reset link</li>
       <li>On mobile devices, visiting admin.html will prompt you to switch to the mobile version automatically</li>
+      <li>Zone Leads who sign in at admin.html are sent to their zone page automatically</li>
     </ul>
     <div class="hb-callout warn"><div class="hb-callout-label">🔑 Account Setup</div><p>Admin accounts are created by a Superadmin via the Manage Admins screen. You cannot self-register. If you need access, contact your HIBCW Superadmin and provide your email address and the role you require.</p></div>
   </div>
@@ -384,7 +390,7 @@ body.light .hb-cover-sub { color: var(--slate); }
     <ul class="hb-ul">
       <li><strong>Type</strong> — filter by incident category (Robbery, Burglary, Assault, etc.)</li>
       <li><strong>Date Range</strong> — filter by custom start and end dates</li>
-      <li><strong>District</strong> — filter to a specific HIBCW district</li>
+      <li><strong>District</strong> — filter to a specific HIBCW district, or pick a zone from the "Zones" group at the bottom of the list</li>
       <li><strong>Radius Search</strong> — enter an address and radius in miles to find nearby incidents</li>
     </ul>
     <p class="hb-p">Active filters appear as dismissible chips below the toolbar. Click the ✕ on any chip to remove that filter, or use "Clear All" to reset.</p>
@@ -408,6 +414,7 @@ body.light .hb-cover-sub { color: var(--slate); }
     <ul class="hb-ul">
       <li>Date, time, and age tag</li>
       <li>District and assigned captain contact card</li>
+      <li>Zone, with the Zone Lead's contact details (if the report is inside a zone)</li>
       <li>Address with Google Maps Street View link (if GPS coordinates exist)</li>
       <li>Full description, reporter name, police report number</li>
       <li>Suspect description (height, build, age, gender, race, clothing, other)</li>
@@ -429,6 +436,7 @@ body.light .hb-cover-sub { color: var(--slate); }
       <li>Search by name, email, phone, business name, city, state, or zip code</li>
       <li>Filter by district using the district dropdown</li>
       <li>Each row shows: name, email, phone, business, address, district, captain, date added, and days active</li>
+      <li>For districts with zones, a zone dropdown sits under the district badge. Pick a zone to save it right away. Members need a zone to receive zone alerts.</li>
     </ul>
     <div class="hb-h2">5.2 Adding Members</div>
     <p class="hb-p">You can add a verified member directly by email without requiring them to submit an application.</p>
@@ -475,6 +483,10 @@ body.light .hb-cover-sub { color: var(--slate); }
       <li><strong>Delete</strong> — permanently removes the application record from the database</li>
     </ul>
     <div class="hb-callout tip"><div class="hb-callout-label">💡 District Captains Can Also Act</div><p>District Captains can approve, reject, revoke, and re-approve applications within their own district. Only admins can delete application records permanently.</p></div>
+    <div class="hb-h2">6.4 New-Submission Emails</div>
+    <p class="hb-p">When someone submits a membership application or business registration, the district's Captain and the KIAA team get an email with the details and a link to review it. The person who submitted it gets a "we received it" email.</p>
+    <div class="hb-h2">6.5 District and Zone Detection</div>
+    <p class="hb-p">The Join and Register forms find the address on the map and set the district from the official County Council boundaries. If the address is inside a zone, the Business Area (zone) is filled in too. Applicants can change either one. Check both during review.</p>
   </div>
 
   <!-- SECTION 7 -->
@@ -507,6 +519,40 @@ body.light .hb-cover-sub { color: var(--slate); }
     <p class="hb-p">The Directory tab shows a searchable list view of all 9 districts. Click the "🖨 Print PDF" button to generate a print-optimized landscape PDF directory of all captains.</p>
     <div class="hb-h2">7.5 District Member Roster</div>
     <p class="hb-p">From any district card, click "👥 View Members" to open a modal showing all verified members in that district. A "🖨 Print Roster" button generates a formatted PDF roster for that district.</p>
+
+    <div class="hb-h2" id="s7-6">7.6 Zones &amp; Zone Leads</div>
+    <p class="hb-p">A zone is an area inside a district. Each zone can have a <strong>Zone Lead</strong>, a volunteer who helps the District Captain watch it. A zone can cross a district line.</p>
+    <table class="hb-table">
+      <thead><tr><th>Zone</th><th>District</th></tr></thead>
+      <tbody>
+        <tr><td>Downtown Hilo</td><td>District 2</td></tr>
+        <tr><td>Kanoelehua Industrial Area</td><td>District 3</td></tr>
+        <tr><td>Waiākea Houselots</td><td>Districts 2 and 3</td></tr>
+        <tr><td>Keaʻau Shipman</td><td>District 5</td></tr>
+      </tbody>
+    </table>
+    <div class="hb-h3">How Records Get a Zone</div>
+    <ul class="hb-ul">
+      <li><strong>Reports</strong> — automatically, from the map pin</li>
+      <li><strong>New members and businesses</strong> — from their address on the Join and Register forms</li>
+      <li><strong>Existing members and businesses</strong> — set by hand with the zone dropdown under the district badge on the Members and Business Registry screens</li>
+    </ul>
+    <div class="hb-h3">On the Districts Screen</div>
+    <p class="hb-p">Each district card lists its zones, each zone's active report count, and its Zone Lead. A zone without a Lead shows "No Zone Lead yet · Invite one," which opens Manage Accounts with the zone already picked.</p>
+    <div class="hb-h3">What Zone Leads Can and Cannot Do</div>
+    <div class="hb-table-wrap">
+      <table class="hb-table">
+        <thead><tr><th class="can">✅ Zone Leads CAN</th><th class="cannot">🚫 Zone Leads CANNOT</th></tr></thead>
+        <tbody>
+          <tr><td>See reports and alerts in their zone</td><td>See other zones or districts</td></tr>
+          <tr><td>Add follow-up notes to reports in their zone</td><td>Archive or delete reports</td></tr>
+          <tr><td>Send and archive zone alerts for their zone</td><td>Send district-wide or island-wide alerts</td></tr>
+          <tr><td>See the member count for their zone</td><td>Approve or deny members or businesses</td></tr>
+          <tr><td>Download their zone's monthly report</td><td>Use the admin panel or the Growth Tracker</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="hb-callout tip"><div class="hb-callout-label">🗺 Changing a Zone's Shape</div><p>Zone outlines are stored in the <code>hibcw_zones</code> table. To change one, draw it in the zone drawing tool and turn the coordinates into an update for that table. Swap in Downtown Hilo's official boundary when the Downtown Hilo Association provides it.</p></div>
   </div>
 
   <!-- SECTION 8 -->
@@ -539,8 +585,9 @@ body.light .hb-cover-sub { color: var(--slate); }
     <div class="hb-table-wrap"><table class="hb-table">
       <thead><tr><th>Role</th><th>Can Send To</th><th>How</th></tr></thead>
       <tbody>
-        <tr><td><strong>District Captain</strong></td><td>Their assigned district only</td><td>Alert composer in the Districts screen, below the Recent Alerts log</td></tr>
-        <tr><td><strong>Admin</strong></td><td>Any single district <em>or</em> island-wide</td><td>"📢 Send District Alert" button in the Districts toolbar — opens a modal with a district selector including the 🌺 Island-Wide option</td></tr>
+        <tr><td><strong>Zone Lead</strong></td><td>Their own zone only</td><td>"Send a zone alert" on their zone page (zone.html)</td></tr>
+        <tr><td><strong>District Captain</strong></td><td>Their whole district, or one zone in it</td><td>Alert composer in the Districts screen — pick the zone under <strong>Send to</strong></td></tr>
+        <tr><td><strong>Admin</strong></td><td>Any single district, one zone, <em>or</em> island-wide</td><td>"📢 Send District Alert" button in the Districts toolbar — opens a modal with a district selector including the 🌺 Island-Wide option, plus a <strong>Send to</strong> zone choice when the district has zones</td></tr>
         <tr><td><strong>Superadmin</strong></td><td>Any single district <em>or</em> island-wide</td><td>Same modal as Admin, plus access to the Diagnose Archive tool</td></tr>
       </tbody>
     </table></div>
@@ -609,7 +656,8 @@ body.light .hb-cover-sub { color: var(--slate); }
 
     <div class="hb-h2">8.10 Email Notifications</div>
     <p class="hb-p">Every time an alert is sent or edited, an automatic email is dispatched to all verified members in the target district. The email includes the alert type, message, and sender name. Members do not need to be logged in or have the app open to receive these notifications — they arrive in their inbox immediately.</p>
-    <div class="hb-callout tip"><div class="hb-callout-label">💡 Member Emails</div><p>Email notifications go to addresses in the <code>member_emails</code> table for the target district. If a member isn't receiving alerts, verify their email is in that table via Supabase → Table Editor → member_emails.</p></div>
+    <p class="hb-p"><strong>Zone alerts</strong> go only to approved members tagged with that zone, on both sides of a district line. The Captain of every district the zone covers, and the zone's Lead, get a copy. A district alert reaches every member in the district, including all of its zones.</p>
+    <div class="hb-callout tip"><div class="hb-callout-label">💡 Member Emails</div><p>Alert emails go to approved members (Applications → Approved) with an email address in the target district. If a member isn't receiving alerts, check that their application is approved and has the right district. For zone alerts, also check their zone on the Members screen.</p></div>
 
     <div class="hb-h2">8.11 Where Alerts Appear Publicly</div>
     <ul class="hb-ul">
@@ -669,12 +717,12 @@ body.light .hb-cover-sub { color: var(--slate); }
     <p class="hb-p">The Manage Admins screen is only accessible to Superadmins. It allows you to view all current admin and captain accounts, invite new users, and modify or remove existing accounts.</p>
     <div class="hb-h2">11.2 Inviting a New Admin or Captain</div>
     <div class="hb-steps">
-      <div class="hb-step"><div class="hb-step-num">1</div><div class="hb-step-body"><div class="hb-step-title">Fill in the Invite Form</div><ul><li>Enter the new user's email address</li><li>Select a role: Admin, Captain, or Superadmin</li><li>If inviting a Captain, select their assigned district from the dropdown</li></ul></div></div>
+      <div class="hb-step"><div class="hb-step-num">1</div><div class="hb-step-body"><div class="hb-step-title">Fill in the Invite Form</div><ul><li>Enter the new user's email address</li><li>Select a role: Admin, Captain, Zone Lead, or Superadmin</li><li>If inviting a Captain, select their assigned district from the dropdown</li><li>If inviting a Zone Lead, select their zone from the Zone dropdown</li></ul></div></div>
       <div class="hb-step"><div class="hb-step-num">2</div><div class="hb-step-body"><div class="hb-step-title">Send the Invite</div><ul><li>Click "✉️ Send Invite"</li><li>The system creates the account and sends a "Set your password" email</li><li>The invite link is valid for a limited time — prompt new users to act promptly</li></ul></div></div>
-      <div class="hb-step"><div class="hb-step-num">3</div><div class="hb-step-body"><div class="hb-step-title">Confirm</div><ul><li>The new account appears in the admin table</li><li>The user can now sign in at admin.html with the password they set</li></ul></div></div>
+      <div class="hb-step"><div class="hb-step-num">3</div><div class="hb-step-body"><div class="hb-step-title">Confirm</div><ul><li>The new account appears in the admin table</li><li>The user can now sign in at admin.html with the password they set (Zone Leads are sent on to their zone page)</li></ul></div></div>
     </div>
     <div class="hb-h2">11.3 Editing &amp; Removing Accounts</div>
-    <p class="hb-p">Click "✏️ Edit" on any account row to update the full name, role, and district assignment. Click "Remove" to revoke admin access — note that you cannot remove your own account.</p>
+    <p class="hb-p">Click "✏️ Edit" on any account row to update the full name, role, district assignment, or (for Zone Leads) zone. Click "Remove" to revoke admin access — note that you cannot remove your own account.</p>
     <div class="hb-callout danger"><div class="hb-callout-label">⚠️ You Cannot Remove Your Own Account</div><p>The Remove button is hidden on the row that matches your own email address. To remove your own access, have another Superadmin do it, or contact your HIBCW technical administrator.</p></div>
   </div>
 
@@ -700,6 +748,7 @@ body.light .hb-cover-sub { color: var(--slate); }
           <tr><td>View full statistics and district breakdown</td><td></td></tr>
           <tr><td>Use the map view with all overlays</td><td></td></tr>
           <tr><td>Print the captain directory and district rosters</td><td></td></tr>
+          <tr><td>Set zones on members and businesses</td><td>Invite Zone Leads and assign their zones</td></tr>
         </tbody>
       </table>
     </div>
@@ -728,7 +777,7 @@ body.light .hb-cover-sub { color: var(--slate); }
       <li>Include media (photo or video) where available to increase credibility and urgency</li>
       <li><strong>Archive rather than delete</strong> — archived alerts are permanently preserved as a record of activity. Use this for proof of concept reporting, law enforcement briefings, and grant documentation</li>
       <li>Send an ALL CLEAR alert to close out a prior BOLO, INCIDENT, or EMERGENCY alert once resolved</li>
-      <li><strong>Never use alerts for advertising or promotion</strong> — alerts are strictly for community safety information. This includes promotions for businesses, events, or services, even ones you support. See Section 15 of the Terms of Use.</li>
+      <li><strong>Never use alerts for advertising or promotion</strong> — alerts are strictly for community safety information. This includes promotions for businesses, events, or services, even ones you support. See Section 18 of the Terms of Use.</li>
     </ul>
     <div class="hb-h2">Account Security (Superadmins)</div>
     <ul class="hb-ul">

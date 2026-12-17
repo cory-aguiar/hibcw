@@ -362,3 +362,20 @@ $$;
 drop policy if exists hibcw_staff_read on public.admin_roles;
 create policy hibcw_staff_read on public.admin_roles
   for select to authenticated using (public.hibcw_is_core_staff());
+
+-- ── Zone Leads only read their own zone's reports and alerts ────────
+-- (Admins, Superadmins and Captains keep reading every report.)
+drop policy if exists hibcw_staff_read_all on public.incidents;
+create policy hibcw_staff_read_all on public.incidents
+  for select to authenticated
+  using (public.hibcw_is_core_staff() or (zone is not null and zone = public.hibcw_my_zone()));
+
+drop policy if exists hibcw_staff_read on public.district_alerts;
+create policy hibcw_staff_read on public.district_alerts
+  for select to authenticated
+  using (public.hibcw_is_core_staff() or (zone is not null and zone = public.hibcw_my_zone()));
+
+-- Removing a report's photos/videos is for Admins only (as with reports)
+drop policy if exists hibcw_staff_delete on public.incident_media;
+create policy hibcw_staff_delete on public.incident_media
+  for delete to authenticated using (public.hibcw_is_admin());

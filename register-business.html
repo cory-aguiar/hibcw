@@ -398,6 +398,51 @@
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // ── Zones: areas inside a district (Downtown Hilo, Kanoelehua, …) ──────────
+// ── Official County Council district boundaries ─────────────────────
+// The same Hawaiʻi County GIS data the public map uses, so the form and the
+// map always agree. The rough built-in shapes are only a backup if it can't load.
+const OFFICIAL_GIS_URL = 'https://hub.arcgis.com/api/v3/datasets/893e0ad0b7d04ebbbd49daa31f474b8e_10/downloads/data?format=geojson&spatialRefId=4326&where=1%3D1';
+const OFFICIAL_COUNCIL_IDS = { 'Council 1':'hamakua', 'Council 2':'north-hilo', 'Council 3':'south-hilo',
+  'Council 4':'lower-puna', 'Council 5':'upper-puna', 'Council 6':'kau', 'Council 7':'south-kona',
+  'Council 8':'north-kona', 'Council 9':'north-kohala' };
+let OFFICIAL_DISTRICTS = null;   // [{ id, rings: [[[lng, lat], …], …] }]
+const officialDistrictsReady = (async () => {
+    try {
+        const resp = await fetch(OFFICIAL_GIS_URL);
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const gj = await resp.json();
+        const out = [];
+        for (const f of gj.features || []) {
+            const id = OFFICIAL_COUNCIL_IDS[f.properties?.distname];
+            const g = f.geometry;
+            if (!id || !g) continue;
+            const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+            out.push({ id, polys });
+        }
+        if (out.length >= 6) OFFICIAL_DISTRICTS = out;
+    } catch (e) { console.warn('[HIBCW] Official district boundaries unavailable, using backup:', e.message); }
+})();
+function officialRingHas(ring, lat, lng) {   // ring = [[lng, lat], …]
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+        if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+}
+async function officialDistrictFor(lat, lng) {
+    // wait up to 6 seconds for the boundaries on a slow connection
+    await Promise.race([officialDistrictsReady, new Promise(r => setTimeout(r, 6000))]);
+    if (!OFFICIAL_DISTRICTS) return null;
+    for (const d of OFFICIAL_DISTRICTS) {
+        for (const poly of d.polys) {
+            // inside the outer edge and not inside a hole
+            if (officialRingHas(poly[0], lat, lng) && !poly.slice(1).some(h => officialRingHas(h, lat, lng))) return d.id;
+        }
+    }
+    return null;
+}
+
 let FORM_ZONES = [];
 let FORM_LL = null;   // [lat, lng] from the address lookup, when found
 (async function loadFormZones() {
@@ -569,7 +614,11 @@ const DISTRICT_POLYGONS = [
 ];
 
 async function detectDistrictFromCoords(lat, lng) {
-    // 1. Point-in-polygon check against local boundary data (no network needed)
+    // 0. Official County boundaries (same as the public map)
+    const official = await officialDistrictFor(lat, lng);
+    if (official) return official;
+
+    // 1. Backup: point-in-polygon check against the rough built-in shapes
     for (const { id, poly } of DISTRICT_POLYGONS) {
         if (pointInPolygon(lat, lng, poly)) return id;
     }
