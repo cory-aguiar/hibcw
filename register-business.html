@@ -25,7 +25,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#0F1D33">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
     <script src="config.js"></script>
     <style>
     *{margin:0;padding:0;box-sizing:border-box}
@@ -697,10 +697,8 @@ async function submitRegistration() {
 
     try {
         // Duplicate check — fuzzy match on business name + ZIP
-        const {data: dupes} = await sb.from('business_registry')
-            .select('business_name,zip,status')
-            .eq('zip', bZip)
-            .neq('status', 'rejected');
+        // (a small server function: the public can't read the business list itself)
+        const {data: dupes} = await sb.rpc('hibcw_business_names_in_zip', { p_zip: bZip });
         if (dupes && dupes.length) {
             const normalize = s => s.toLowerCase().replace(/[^a-z0-9]/g,'');
             const nameNorm = normalize(bName);

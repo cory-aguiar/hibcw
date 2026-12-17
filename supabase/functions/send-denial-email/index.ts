@@ -14,6 +14,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { requireStaff } from "../_shared/require-staff.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const RESEND_FROM = "HIBCW <noreply@support.kiaahilo.org>";
 
@@ -53,13 +54,17 @@ Deno.serve(async (req: Request): Promise<Response> => {
     });
   }
 
-  const { email, contact_name, business_name } = body;
+  let { email, contact_name, business_name } = body;
 
   if (!email) {
     return new Response(JSON.stringify({ error: "email is required" }), {
       status: 400, headers: { ...CORS, "Content-Type": "application/json" },
     });
   }
+
+  const rec = await hibcwRecord("business_registry", email, "rejected", access.staff, CORS);
+  if (rec.denied) return rec.denied;
+  email = rec.row.email; contact_name = rec.row.contact_name; business_name = rec.row.business_name;
 
   const contactName = contact_name || business_name || "Business Owner";
   const bizName     = business_name || "Your Business";
@@ -242,4 +247,33 @@ function escHtml(s: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+// Only email a person whose record staff actually just approved or denied,
+// and take the names and details from that record, not from the browser.
+async function hibcwRecord(
+  table: string, email: string, status: string,
+  staff: { role: string; district: string | null },
+  cors: Record<string, string>,
+): Promise<{ row: Record<string, any>; denied?: undefined } | { row?: undefined; denied: Response }> {
+  const deny = (code: number, error: string) => ({
+    denied: new Response(JSON.stringify({ error }), {
+      status: code, headers: { ...cors, "Content-Type": "application/json" },
+    }),
+  });
+  const url = Deno.env.get("SUPABASE_URL");
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !key) return deny(500, "Server configuration missing");
+  const db = createClient(url, key, { auth: { persistSession: false } });
+  const pattern = String(email).trim().replace(/[\\%_]/g, (m) => "\\" + m);
+  const { data, error } = await db.from(table).select("*")
+    .ilike("email", pattern).eq("status", status)
+    .order(table === "business_registry" ? "updated_at" : "created_at", { ascending: false })
+    .limit(1).maybeSingle();
+  if (error) return deny(500, "Could not check the record");
+  if (!data) return deny(404, `No ${status} record for that email`);
+  if (staff.role === "captain" && data.district !== staff.district) {
+    return deny(403, "Captains can only email people in their own district.");
+  }
+  return { row: data };
 }

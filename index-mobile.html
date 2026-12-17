@@ -28,13 +28,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#0F1D33">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV" crossorigin="anonymous"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" integrity="sha384-wgw+aLYNQ7dlhK47ZPK7FRACiq7ROZwgFNg0m04avm4CaXS+Z9Y7nMu8yNjBKYC+" crossorigin="anonymous"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js" integrity="sha384-mFKkGiGvT5vo1fEyGCD3hshDdKmW3wzXW/x+fWriYJArD0R3gawT6lMvLboM22c0" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="config.js"></script>
 <style>
 /* ══════════════════════════════════════════════════════
@@ -2558,8 +2558,11 @@ function toggleDistrictOverlay(mapObj, btn) {
   await loadCaptains();
   await loadDistrictAlerts();
 
-  sb.channel('incidents').on('postgres_changes',{event:'INSERT',schema:'public',table:'incidents'}, async p => {
-    const {data: raw} = await sb.from('incidents').select('id,created_at,type,type_color,occurred_at,address,description,police_report,suspect_height,suspect_build,suspect_age,suspect_gender,suspect_race,suspect_clothing,suspect_other,vehicle_make,vehicle_model,vehicle_color,vehicle_year,vehicle_plate,vehicle_notes,lat,lng,status,is_recurring,is_verified_member,district,incident_media(*)').eq('id',p.new.id).single();
+  sb.channel('hibcw-live').on('postgres_changes',{event:'INSERT',schema:'public',table:'hibcw_live_events'}, async p => {
+    // The live feed only says WHAT changed (an id); details are fetched with normal public access.
+    if (p.new.kind === 'alert') { await loadDistrictAlerts(); return; }
+    if (p.new.kind !== 'incident') return;
+    const {data: raw} = await sb.from('incidents').select('id,created_at,type,type_color,occurred_at,address,description,police_report,suspect_height,suspect_build,suspect_age,suspect_gender,suspect_race,suspect_clothing,suspect_other,vehicle_make,vehicle_model,vehicle_color,vehicle_year,vehicle_plate,vehicle_notes,lat,lng,status,is_recurring,is_verified_member,district,incident_media(*)').eq('id',p.new.ref_id).maybeSingle();
     const data = raw ? cleanRow(raw) : null;
     if (data && !incidents.find(i=>i.id===data.id)) {
       incidents.unshift(data);
@@ -2570,10 +2573,6 @@ function toggleDistrictOverlay(mapObj, btn) {
     }
   }).subscribe();
 
-  // Listen for new alerts in real time
-  sb.channel('district-alerts-public').on('postgres_changes',{event:'INSERT',schema:'public',table:'district_alerts'}, async () => {
-    await loadDistrictAlerts();
-  }).subscribe();
 })();
 
 /* ════════════════════════════════════════════════
@@ -2598,7 +2597,7 @@ async function loadDistrictAlerts() {
   try {
     const { data, error } = await sb
       .from('district_alerts')
-      .select('*')
+      .select('id,created_at,district,message,sent_by_name,media_url,media_type,updated_at,is_edited,alert_type,archived_at')
       .is('archived_at', null)
       .order('created_at', { ascending: false })
       .limit(20);

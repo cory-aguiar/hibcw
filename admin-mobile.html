@@ -9,13 +9,13 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0F1D33">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"/>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV" crossorigin="anonymous"/>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" integrity="sha384-wgw+aLYNQ7dlhK47ZPK7FRACiq7ROZwgFNg0m04avm4CaXS+Z9Y7nMu8yNjBKYC+" crossorigin="anonymous"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js" integrity="sha384-mFKkGiGvT5vo1fEyGCD3hshDdKmW3wzXW/x+fWriYJArD0R3gawT6lMvLboM22c0" crossorigin="anonymous"></script>
     <script src="config.js"></script>
     <style>
     * {
@@ -2529,48 +2529,26 @@
             renderCaptainDashboard();
     }
     function startRealtime() {
-        sb.channel('adm-mob').on('postgres_changes', {
+        // The live feed only carries an id; the full record is fetched with staff access.
+        sb.channel('adm-mob-live').on('postgres_changes', {
             event: 'INSERT',
             schema: 'public',
-            table: 'incidents'
+            table: 'hibcw_live_events'
         }, async p => {
-            const {data} = await sb.from('incidents').select('*,incident_media(*)').eq('id', p.new.id).single();
-            if (data) {
+            if (p.new.kind !== 'incident') return;
+            const id = p.new.ref_id;
+            const {data} = await sb.from('incidents').select('*,incident_media(*)').eq('id', id).maybeSingle();
+            const idx = allIncidents.findIndex(i => i.id === id);
+            if (data && idx !== -1) {
+                allIncidents[idx] = data;
+            } else if (data) {
                 allIncidents.unshift(data);
-                filterIncidents();
-                renderStats();
-                updateMoreStrip();
-                if (currentScreen === 'map')
-                    mobRefreshMarkers();
                 showToast('🔔', `New: ${data.type} — ${data.address}`);
+            } else if (idx !== -1) {
+                allIncidents.splice(idx, 1);       // deleted
+            } else {
+                return;
             }
-            const dot = document.getElementById('realtimeDot');
-            if (dot)
-                dot.style.background = 'var(--teal)';
-        }).on('postgres_changes', {
-            event: 'UPDATE',
-            schema: 'public',
-            table: 'incidents'
-        }, async p => {
-            const {data} = await sb.from('incidents').select('*,incident_media(*)').eq('id', p.new.id).single();
-            if (data) {
-                const idx = allIncidents.findIndex(i => i.id === data.id);
-                if (idx !== -1)
-                    allIncidents[idx] = data;
-                else
-                    allIncidents.unshift(data);
-                filterIncidents();
-                renderStats();
-                updateMoreStrip();
-                if (currentScreen === 'map')
-                    mobRefreshMarkers();
-            }
-        }).on('postgres_changes', {
-            event: 'DELETE',
-            schema: 'public',
-            table: 'incidents'
-        }, p => {
-            allIncidents = allIncidents.filter(i => i.id !== p.old.id);
             filterIncidents();
             renderStats();
             updateMoreStrip();

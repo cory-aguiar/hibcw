@@ -90,3 +90,28 @@ Check after installing: open the live map on your phone with location tagging on
 ## How it was tested
 - The migration was loaded twice on Postgres 16 on top of the repo's `schema.sql`. Then 43 checks ran as an anonymous visitor: the 7th rapid report was blocked while another connection still worked; staff were never blocked; the 10th photo on a report worked and the 11th was refused; uploads to old or made-up reports, links to outside sites and non-photo files were refused; the island-wide cap held across different addresses; and the member badge still worked.
 - All five email functions pass Deno type-checking. The staff check refused a missing token, the public website key, and a signed-in non-staff account, and accepted a signed-in captain.
+
+---
+
+# December 2026 security update
+
+## What it fixes
+| Area | Change |
+|---|---|
+| Public map + admin dashboard | All submitted text is made safe before it's shown, so a report can't carry code that runs in a visitor's or staff member's browser. Spreadsheet exports defuse formula text. |
+| District Captains | The database now limits Captains to their own district (they can still see every district's Captain contact). Admins are unchanged. Only admins can permanently delete. |
+| Public forms | The database sets the staff-only fields itself (report date, status, district check, incident type/color, business number, approval fields, photo link, Captain name). |
+| Rate limits | Use Cloudflare's visitor address, which can't be faked. |
+| Live updates | The live feed now carries only an id (`hibcw_live_events`); pages fetch details with normal access. Reports and alerts are no longer broadcast whole. |
+| Alerts | The public can't read the sender's email. |
+| Photo uploads | JPEG/PNG/WebP/GIF/HEIC and common video formats only (no SVG). |
+| Business form | The "already registered" check works again (`hibcw_business_names_in_zip`). |
+| Email functions | Approval/denial emails only go to a person whose record was actually approved/denied, using the record's own details; Captains only for their district. |
+| Invites | New `invite-staff` function, so Manage Admins → Send Invite works. |
+| Website | Security headers (no framing, content rules, HSTS) in `vercel.json`; outside libraries pinned to exact versions with integrity checks. |
+
+## Install order
+1. Upload the changed files to GitHub; wait for Vercel to finish.
+2. Supabase → Edge Functions: replace the code of the four approval/denial functions with the files in `supabase/dashboard-paste/`, and create `invite-staff` from `supabase/dashboard-paste/invite-staff.ts` (turn **off** JWT verification).
+3. Supabase → SQL Editor: run `supabase/migrations/20261217_hibcw_security_hardening.sql`.
+4. Supabase → Authentication: turn off new sign-ups, keep email confirmation on, set the minimum password length to 10 or more, and add `https://hibcw.kiaahilo.org/admin.html` under URL Configuration → Redirect URLs.
