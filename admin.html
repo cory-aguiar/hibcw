@@ -5093,11 +5093,11 @@
       <td class="mem-date">${
             dateStr}</td>
       <td class="mem-date">${daysStr}</td>
-      <td style="white-space:nowrap;display:flex;gap:5px">
+      <td style="white-space:nowrap"><div style="display:flex;gap:5px;align-items:center">
         <button class="btn btn-ghost captain-hidden" style="font-size:.8125rem;padding:4px 10px" onclick="openEditMember('${
             m.id}')">✏️ Edit</button>
         <button class="btn btn-red captain-hidden"   style="font-size:.8125rem;padding:4px 10px" onclick="removeMember('${m.id}')">Remove</button>
-      </td>
+      </div></td>
     </tr>`
 
             ;
@@ -5815,11 +5815,11 @@
                 roleColors[a.role] || 'b-teal'}">${roleLabels[a.role] || esc(a.role)}</span></td>
         <td style="font-size:.875rem;color:var(--slate)">${esc(distLabel)}</td>
         <td style="font-family:IBM Plex Mono,monospace;font-size:.8125rem;color:var(--slate2)">${lastSeen}</td>
-        <td style="white-space:nowrap;display:flex;gap:6px;align-items:center">
+        <td style="white-space:nowrap"><div style="display:flex;gap:6px;align-items:center">
           <button class="btn btn-ghost" style="font-size:.8125rem;padding:3px 9px;border-color:var(--teal);color:var(--teal)" onclick="openEditAdmin('${
                 a.id}','${jsq(a.email)}','${jsq(a.full_name || '')}','${jsq(a.role)}','${jsq(a.district || '')}','${jsq(a.zone || '')}')">✏️ Edit</button>
           ${!isSelf ? `<button class="btn btn-red" style="font-size:.8125rem;padding:3px 9px" onclick="removeAdmin('${a.id}','${jsq(a.email)}')">Remove</button>` : '<span style="font-size:.8125rem;color:var(--slate2)">—</span>'}
-        </td>
+        </div></td>
       </tr>`
 
                 ;
